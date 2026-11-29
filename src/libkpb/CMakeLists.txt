@@ -1,8 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+find_package(SQLite3 REQUIRED)
+
+# CMake 4 renamed the imported target; 3.28 (D72) only knows the old name.
+if(TARGET SQLite3::SQLite3)
+    set(KPB_SQLITE_TARGET SQLite3::SQLite3)
+else()
+    set(KPB_SQLITE_TARGET SQLite::SQLite3)
+endif()
 
 add_library(libkpb STATIC
     core/error.cpp
     core/number_parsing.cpp
+    db/database.cpp
+    db/database_directory.cpp
+    db/database_paths.cpp
+    db/schema.cpp
+    db/schema_migration.cpp
+    db/sqlite_connection.cpp
+    db/sqlite_statement.cpp
+    db/transaction_lock.cpp
+    fs/file_descriptor.cpp
     version/constraint.cpp
     version/constraint_operator.cpp
     version/name_rules.cpp
@@ -17,4 +34,8 @@ set_target_properties(libkpb PROPERTIES OUTPUT_NAME kpb)
 # Headers live next to their sources; includes are written as "module/file.hpp".
 target_include_directories(libkpb PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
-target_link_libraries(libkpb PRIVATE kpb_warnings)
+target_link_libraries(libkpb
+    PRIVATE
+        kpb_warnings
+        ${KPB_SQLITE_TARGET}
+)

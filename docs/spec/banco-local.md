@@ -27,7 +27,7 @@ deixaria arquivos instalados sem registro.
 **Leitura sem root**: `kpb query` e similares abrem o banco em modo somente leitura.
 Para isso funcionar em WAL, os arquivos `-wal` e `-shm` precisam existir e ser legíveis.
 O KPB mantém o WAL persistente (`SQLITE_FCNTL_PERSIST_WAL`) e grava os três arquivos com
-modo `0644` (D12). *(O comportamento ainda precisa ser confirmado num protótipo.)*
+modo `0644` (D12), comportamento validado por teste (D76).
 
 ## Esquema (versão 1)
 
@@ -167,7 +167,8 @@ CREATE TABLE transaction_hooks (
 
 O SQLite garante a consistência do banco, mas não a do sistema de arquivos. A ordem é:
 
-1. `flock(db.lck, LOCK_EX | LOCK_NB)`. Se falhar, existe outra transação e o KPB aborta.
+1. Se `<root>/var/lib/kpb` não existe, cria cada nível que falta com modo `0755` (D78).
+   Depois, `flock(db.lck, LOCK_EX | LOCK_NB)`. Se falhar, existe outra transação e o KPB aborta.
    Com `flock`, o lock é liberado sozinho se o processo morrer, então não sobra lock velho.
 2. Depois de todas as verificações, um commit grava a linha em `transactions` com `status = 'running'` e os itens (D46).
 3. Operações no disco: extração para `.kpb-tmp` e depois `rename()`, remoções.
@@ -193,3 +194,7 @@ banco com `user_version` menor que a atual, o KPB primeiro copia o banco para
 `kpb.db.bak-v<versão antiga>` e depois aplica as migrações em ordem, dentro de uma
 transação, com o lock ocupado. A cópia só é apagada na próxima migração bem-sucedida (D54). Se `user_version` for maior que a versão
 conhecida, o KPB recusa abrir para escrita.
+
+A **abertura só para leitura** exige exatamente a versão atual do esquema (D77): um banco
+mais novo é recusado, porque pode ter dados que esta versão não entende, e um mais
+antigo também, porque precisa de uma migração, que só quem escreve pode fazer.

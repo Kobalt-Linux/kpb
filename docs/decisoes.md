@@ -15,7 +15,7 @@
 | D9 | 2026-11-27 | Divisão em biblioteca **`libkpb`** + executável fino **`kpb`**. |
 | D10 | 2026-11-27 | Banco local em **banco de dados desde o início**, não em arquivos texto, para escalar em instalações grandes. Motor definido na D11. |
 | D11 | 2026-11-27 | Motor do banco: **SQLite em modo WAL**, com `synchronous = FULL`. Foi escolhido por ser embutido, transacional e em domínio público, e é o caminho que RPM e Nix seguiram. ([spec](spec/banco-local.md)) |
-| D12 | 2026-11-27 | Leitura do banco sem root: WAL persistente (`SQLITE_FCNTL_PERSIST_WAL`) e arquivos do banco com modo `0644`. Ainda precisa ser validado num protótipo. |
+| D12 | 2026-11-27 | Leitura do banco sem root: WAL persistente (`SQLITE_FCNTL_PERSIST_WAL`) e arquivos do banco com modo `0644`. Validada pela D76. |
 | D13 | 2026-11-27 | Extensão dos pacotes: **`.kpkg.tar.zst`**. |
 | D14 | 2026-11-27 | Quando o build é chamado como root, o KPB **rebaixa os privilégios** para um usuário de sistema próprio, sem privilégios (`kpb-user`). Chamado por um usuário comum, o build roda como esse usuário. ([arquitetura](arquitetura.md#22-privilégios)) |
 | D15 | 2026-11-27 | Donos fora de `root:root` são declarados em **`attrs=('caminho chave=valor ...')`** no KPBUILD, sem fakeroot. O pacote guarda donos **por nome**, e o instalador resolve os nomes na raiz de destino (`<root>/etc/passwd`, nunca o NSS do host). Usuários e grupos vêm do formato **`sysusers.d`**, com implementação própria do KPB, e nunca são removidos. ([kpbuild](spec/kpbuild.md#donos-modos-e-capabilities), [pacote](spec/pacote.md#usuários-e-grupos)) |
@@ -70,7 +70,7 @@
 | D64 | 2026-11-28 | **Licença da documentação: CC-BY-SA-4.0.** O texto está em `docs/LICENSE`. |
 | D65 | 2026-11-28 | **Cabeçalho SPDX** em todo arquivo de código (`SPDX-License-Identifier: GPL-3.0-or-later`). ([convenções](convencoes.md)) |
 | D66 | 2026-11-28 | **Contribuições sob o DCO:** todo commit leva `Signed-off-by` (`git commit -s`), sempre de um humano. Não há CLA. |
-| D67 | 2026-11-29 | **Fase de arquitetura e especificação encerrada.** Começa a implementação do 1º marco (D5). Ficam em aberto Q12 (assinaturas, adiada até os repositórios) e a validação da D12 num protótipo. |
+| D67 | 2026-11-29 | **Fase de arquitetura e especificação encerrada.** Começa a implementação do 1º marco (D5). Ficam em aberto Q12 (assinaturas, adiada até os repositórios) e a validação da D12 num protótipo, feita depois pela D76. |
 | D68 | 2026-11-29 | **Separador contra ausência de separador** na comparação de `pkgver`: a versão com separador é maior (`1a < 1.a`), como no pacman. |
 | D69 | 2026-11-29 | **Nomes em restrições e `provides`:** nome de pacote ou nome virtual com a regra do `pkgname` (`[a-z0-9][a-z0-9._-]*`), ou `so:` seguido de um soname não vazio em `[A-Za-z0-9._+-]`. |
 | D70 | 2026-11-29 | **Exceção à regra de um arquivo por classe:** uma classe auxiliar privada, usada só pela implementação de um único arquivo, pode ficar no `.cpp`, num namespace anônimo (ex.: `SegmentReader`). |
@@ -78,6 +78,9 @@
 | D72 | 2026-11-29 | **CMake mínimo 3.28**, necessário para desligar a varredura de módulos C++20 (`CMAKE_CXX_SCAN_FOR_MODULES`). |
 | D73 | 2026-11-29 | **Epoch `0` explícito é inválido** (`0:1.0-1`), inclusive em restrições. O epoch `0` só existe implícito, quando o epoch é omitido. Assim, cada versão tem uma única grafia. |
 | D74 | 2026-11-29 | **Direção para os repositórios de binários** (fora do 1º marco): cada repositório é uma release do GitHub, e cada release mantém só a versão atual de cada pacote (rolling release, K13). O download usa a URL direta dos assets, sem a API do GitHub. Limites a respeitar: até 1.000 arquivos por release, cada arquivo com menos de 2 GiB, sem limite de tamanho total nem de banda. Os pontos em aberto estão na Q75. (Kobalt K17) |
+| D76 | 2026-11-29 | **D12 validada.** O teste `the database can be read without write permission (D12)` abre o banco em WAL só para leitura, sem permissão de escrita nos arquivos nem no diretório. Ressalva: o teste usa o mesmo usuário com as permissões retiradas, o que reproduz um usuário comum lendo o banco de root sem ser literalmente outro usuário. Ele é pulado quando roda como root. |
+| D77 | 2026-11-29 | **Leitura só aceita a versão atual do esquema.** Um banco mais novo é recusado, porque pode ter dados que esta versão não entende. Um mais antigo também, porque precisa de uma migração, que só quem escreve pode fazer. |
+| D78 | 2026-11-29 | **`<root>/var/lib/kpb` é criado pela transação** quando não existe, com modo `0755` em cada nível criado, antes de pegar o lock. Isso permite o bootstrap numa raiz vazia. |
 
 ## Em aberto
 

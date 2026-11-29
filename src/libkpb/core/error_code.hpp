@@ -14,6 +14,18 @@ enum class ErrorCode : std::uint8_t {
     InvalidPkgrel,
     MissingPkgrel,
     InvalidConstraint,
+
+    // db module
+    DirectoryCreationFailed, ///< Params: directory, errno.
+    LockBusy,                ///< Another transaction holds the lock. Params: lock file.
+    LockFailed,              ///< The lock could not be taken. Params: lock file, errno.
+    DatabaseNotFound,        ///< Read-only open of a missing database. Params: file.
+    DatabaseOpenFailed,      ///< Params: file, SQLite message.
+    DatabaseQueryFailed,     ///< Params: SQLite message.
+    DatabaseTooNew,          ///< Params: file, schema version found, newest known version.
+    DatabaseOutdated,        ///< Read-only open needs a migration. Params: file, version found.
+    DatabaseBackupFailed,    ///< Params: backup file, SQLite message.
+    DatabaseMigrationFailed, ///< Params: file, SQLite message.
 };
 
 } // namespace kpb::core

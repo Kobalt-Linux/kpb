@@ -3,7 +3,12 @@ find_package(Catch2 3 REQUIRED)
 include(Catch)
 
 add_executable(kpb_unit_tests
+    support/temporary_directory.cpp
     unit/core/number_parsing_test.cpp
+    unit/db/database_directory_test.cpp
+    unit/db/database_test.cpp
+    unit/db/schema_migration_test.cpp
+    unit/db/transaction_lock_test.cpp
     unit/version/constraint_test.cpp
     unit/version/name_rules_test.cpp
     unit/version/pkgver_comparison_test.cpp
@@ -11,6 +16,8 @@ add_executable(kpb_unit_tests
     unit/version/version_comparison_test.cpp
     unit/version/version_test.cpp
 )
+
+target_include_directories(kpb_unit_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")
 
 target_link_libraries(kpb_unit_tests PRIVATE libkpb kpb_warnings Catch2::Catch2WithMain)
 

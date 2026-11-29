@@ -230,7 +230,8 @@ Opções do `kpb build`:
 
 ### 5.1 Instalação e atualização
 
-1. Obtém o lock (`flock` em `db.lck`). Se ele estiver ocupado, aborta com mensagem clara.
+1. Cria `<root>/var/lib/kpb` se ele não existir (D78) e obtém o lock (`flock` em `db.lck`).
+   Se ele estiver ocupado, aborta com mensagem clara.
 2. Lê e valida os pacotes (manifesto, arquitetura, hashes).
 3. Verifica dependências e quebras (D36): as dependências dos pacotes novos precisam
    estar satisfeitas, e todo pacote instalado precisa continuar satisfeito depois da
