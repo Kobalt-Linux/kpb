@@ -77,9 +77,11 @@
 | D71 | 2026-11-29 | **Sem zeros à esquerda** no epoch e no `pkgrel`, para que cada versão tenha uma única grafia (`1.0-01` e `01:1.0-1` são inválidos). |
 | D72 | 2026-11-29 | **CMake mínimo 3.28**, necessário para desligar a varredura de módulos C++20 (`CMAKE_CXX_SCAN_FOR_MODULES`). |
 | D73 | 2026-11-29 | **Epoch `0` explícito é inválido** (`0:1.0-1`), inclusive em restrições. O epoch `0` só existe implícito, quando o epoch é omitido. Assim, cada versão tem uma única grafia. |
+| D74 | 2026-11-29 | **Direção para os repositórios de binários** (fora do 1º marco): cada repositório é uma release do GitHub, e cada release mantém só a versão atual de cada pacote (rolling release, K13). O download usa a URL direta dos assets, sem a API do GitHub. Limites a respeitar: até 1.000 arquivos por release, cada arquivo com menos de 2 GiB, sem limite de tamanho total nem de banda. Os pontos em aberto estão na Q75. (Kobalt K17) |
 
 ## Em aberto
 
 | # | Questão | Proposta |
 |---|---|---|
 | Q12 | Assinaturas (pacotes e índices) | **Adiada**: decidir antes dos repositórios. minisign/ed25519 é mais simples que GPG |
+| Q75 | Especificação do `repo` (D74) | A resolver antes da fase de repositórios: ordem segura de publicação (pacote novo → índice → apagar o antigo depois de um período de carência); resolução de dependências entre repositórios e prioridade quando o mesmo pacote está em dois; formato do índice por release (`<repo>.db.tar.zst`) e assinatura (Q12); releases num único repositório GitHub ou um por repositório do Kobalt; ausência de versões antigas (downgrade e arquivo histórico) |
