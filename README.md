@@ -10,7 +10,8 @@ As duas formas geram o mesmo formato de pacote e passam pelo mesmo instalador.
 
 ## Estado
 
-Fase de **arquitetura e especificação**. Ainda não há código.
+Fase de **implementação do 1º marco**: receita → build → pacote → instalar/remover, com
+banco local. A arquitetura e as especificações estão revisadas (veja abaixo).
 
 ## Documentação
 

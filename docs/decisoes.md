@@ -9,7 +9,7 @@
 | D3 | 2026-11-27 | Receitas no estilo **PKGBUILD** tradicional (script bash: `KPBUILD`). |
 | D4 | 2026-11-27 | Pacotes em **tar + zstd** (`.kpkg.tar.zst`). |
 | D5 | 2026-11-27 | O 1º marco é o núcleo local: receita → build → pacote → instalar/remover, com banco local. Repositórios ficam depois. |
-| D6 | 2026-11-27 | A fase atual é só de arquitetura e especificação, sem código. |
+| D6 | 2026-11-27 | A fase atual é só de arquitetura e especificação, sem código. (Encerrada pela D67.) |
 | D7 | 2026-11-27 | Padrão **C++23** (`std::expected` para erros nas fronteiras). |
 | D8 | 2026-11-27 | Sistema de build **CMake**. |
 | D9 | 2026-11-27 | Divisão em biblioteca **`libkpb`** + executável fino **`kpb`**. |
@@ -70,6 +70,7 @@
 | D64 | 2026-11-28 | **Licença da documentação: CC-BY-SA-4.0.** O texto está em `docs/LICENSE`. |
 | D65 | 2026-11-28 | **Cabeçalho SPDX** em todo arquivo de código (`SPDX-License-Identifier: GPL-3.0-or-later`). ([convenções](convencoes.md)) |
 | D66 | 2026-11-28 | **Contribuições sob o DCO:** todo commit leva `Signed-off-by` (`git commit -s`), sempre de um humano. Não há CLA. |
+| D67 | 2026-11-29 | **Fase de arquitetura e especificação encerrada.** Começa a implementação do 1º marco (D5). Ficam em aberto Q12 (assinaturas, adiada até os repositórios) e a validação da D12 num protótipo. |
 
 ## Em aberto
 

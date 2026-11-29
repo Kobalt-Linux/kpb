@@ -26,8 +26,13 @@ Regras para quem contribui com o KPB, incluindo agentes de IA.
 
 ## Fase atual
 
-Arquitetura e especificação. Não escreva código de implementação antes de o
-mantenedor dar a fase por encerrada.
+**Implementação do 1º marco** (D67): receita → build → pacote → instalar/remover, com
+banco local (D5). A fase de arquitetura e especificação foi encerrada em 2026-11-29.
+
+- Implemente o que está especificado em `docs/`, seguindo `docs/convencoes.md`.
+- Itens marcados como futuros ou fora do 1º marco ficam de fora.
+- Lacunas ou conflitos encontrados na especificação viram propostas ao mantenedor
+  (seção anterior), nunca decisões tomadas no código.
 
 ## Organização do código
 
