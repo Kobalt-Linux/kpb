@@ -1,7 +1,7 @@
 # Hooks globais
 
-Status: **rascunho**. A direção "algo próximo dos hooks do pacman" está decidida (D27).
-Os detalhes abaixo são proposta.
+Status: **revisada** (2026-11-28). Inspirados nos hooks do pacman (D27). As referências Dn
+apontam para [decisões](../decisoes.md).
 
 Um hook é uma ação genérica, como `ldconfig` ou a atualização do cache de fontes, que
 roda **uma vez por transação** quando a transação toca caminhos ou pacotes que
@@ -13,10 +13,18 @@ para lógica que é exclusiva daquele pacote.
 | Diretório | Origem |
 |---|---|
 | `/usr/share/kpb/hooks/` | Instalados por pacotes |
-| `/etc/kpb/hooks/` | Do administrador. Um arquivo com o mesmo nome **substitui** o de `/usr/share`, e um symlink para `/dev/null` **desativa** o hook. |
+| `/etc/kpb/hooks/` | Do administrador |
 
-Só são lidos arquivos `*.hook`. Os hooks rodam em ordem alfabética do nome do arquivo,
-independentemente do diretório. A convenção é usar prefixo numérico (`30-ldconfig.hook`).
+- Só são lidos arquivos `*.hook`.
+- O **nome do arquivo** identifica o hook (ex.: `30-ldconfig.hook`). Um arquivo com o
+  mesmo nome em `/etc/kpb/hooks/` **substitui** o de `/usr/share/kpb/hooks/`, e um
+  symlink para `/dev/null` **desativa** o hook (D56).
+- Os hooks rodam em ordem alfabética do nome do arquivo, independentemente do
+  diretório. A convenção é usar prefixo numérico.
+- **Permissões (D56):** um arquivo de hook que não pertence ao root, ou que pode ser
+  escrito por grupo ou por outros, é ignorado com aviso. A mesma regra vale para os
+  dois diretórios. Um hook roda como root, então um arquivo gravável por outros seria
+  uma escalada de privilégio.
 
 ## Formato
 
@@ -40,12 +48,20 @@ Exec = /usr/bin/ldconfig
 
 | Chave | Valores | Descrição |
 |---|---|---|
-| `Type` | `Path` \| `Package` | `Path` compara `Target` com os arquivos tocados. `Package` compara `Target` com os nomes dos pacotes. |
+| `Type` | `Path` \| `Package` | `Path` compara `Target` com os caminhos tocados. `Package` compara `Target` com os nomes dos pacotes. |
 | `Operation` | `Install` \| `Upgrade` \| `Remove` | Pode se repetir. |
 | `Target` | glob (`fnmatch`) | Pode se repetir. Os caminhos são relativos, sem `/` inicial. Um `!` no início exclui o padrão. |
 
 Um hook dispara se **qualquer** `[Trigger]` casar. Num `[Trigger]`, é preciso que uma
 das `Operation` e um dos `Target` casem.
+
+**Caminhos tocados** (`Type = Path`, D56). Só arquivos e symlinks entram, nunca diretórios:
+
+| Operação | Caminhos comparados |
+|---|---|
+| `Install` | Os da versão instalada |
+| `Upgrade` | A união dos caminhos da versão antiga e da nova |
+| `Remove` | Os do pacote removido |
 
 ### `[Action]`
 
@@ -53,16 +69,19 @@ das `Operation` e um dos `Target` casem.
 |---|---|---|
 | `Description` | não | Mensagem mostrada ao rodar |
 | `When` | sim | `PreTransaction` ou `PostTransaction` |
-| `Exec` | sim | Comando com argumentos. Roda direto, **sem** shell. |
+| `Exec` | sim | Caminho **absoluto** do comando, com argumentos. Roda direto, **sem** shell. |
 | `Depends` | não | Pacotes que precisam estar instalados para o hook rodar (pode se repetir) |
 | `AbortOnFail` | não | Só em `PreTransaction`: uma falha aborta a transação |
-| `NeedsTargets` | não | Passa os alvos que casaram pela entrada padrão, um por linha |
+| `NeedsTargets` | não | Passa os alvos que casaram pela entrada padrão, um por linha, sem repetições e ordenados. Com `Type = Path` são caminhos; com `Type = Package`, nomes de pacote. |
 
 ## Execução
 
-- Os hooks rodam como root, com ambiente limpo. Com `--root`, rodam em `chroot` nessa
-  raiz. Se o executável de `Exec` não existir na raiz, o hook é pulado com aviso.
-- **`PreTransaction`**: usa os hooks que já estavam instalados antes da transação.
+- Os hooks rodam como root, com ambiente limpo, diretório atual `/` e
+  `PATH=/usr/bin:/usr/sbin` (D56). Com `--root`, rodam em `chroot` nessa raiz. Se o
+  executável de `Exec` não existir na raiz, o hook é pulado com aviso.
+- Um hook cujo `Depends` não está satisfeito é pulado e aparece no log, sem aviso.
+- **`PreTransaction`**: usa os hooks que já estavam instalados antes da transação. Uma
+  falha gera aviso e a transação continua, a menos que o hook tenha `AbortOnFail`.
 - **`PostTransaction`**: o KPB lê os diretórios de novo depois da extração. Assim, hooks
   instalados na própria transação já rodam. Isso é essencial para o bootstrap, por
   exemplo quando a glibc é instalada junto com o hook do `ldconfig`. Hooks removidos
@@ -71,6 +90,13 @@ das `Operation` e um dos `Target` casem.
 - Limitação conhecida: se a máquina cair durante os hooks `PostTransaction`, eles não
   são reexecutados depois, porque a transação já tinha sido gravada como `done`. O KPB
   registra no banco os hooks pendentes e avisa no próximo comando (D30).
+
+### Hooks inválidos (D56)
+
+- Um `.hook` com erro de sintaxe que **já estava instalado** aborta a transação antes de
+  qualquer mudança. É melhor não fazer nada do que pular uma ação esperada.
+- Um `.hook` inválido que **chegou na própria transação** só gera aviso, porque nesse
+  ponto o sistema já mudou.
 
 ## O que não é hook
 

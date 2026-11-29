@@ -1,6 +1,6 @@
 # Arquitetura do KPB
 
-Status: **rascunho**. Itens marcados *(proposta)* ainda dependem do aval do mantenedor.
+Status: **revisada** (2026-11-28). As referências Dn apontam para [decisões](decisoes.md).
 
 ## 1. Visão geral
 
@@ -23,7 +23,7 @@ Existem dois caminhos para obter um pacote, e os dois terminam no mesmo instalad
                             │ Transação  │ conflitos, instala, atualiza, remove
                             └─────┬──────┘
                             ┌─────▼──────┐
-                            │ Banco local│ /var/lib/kpb/local
+                            │ Banco local│ /var/lib/kpb/kpb.db
                             └────────────┘
 ```
 
@@ -39,13 +39,14 @@ Separar os dois permite testar a lógica sem a CLI e, no futuro, criar outros fr
 | Módulo | Responsabilidade | Depende de |
 |---|---|---|
 | `recipe` | Lê os metadados de um KPBUILD e valida os campos | bash (processo externo) |
-| `fetch` | Baixa fontes e pacotes, verifica hashes, guarda em cache | libcurl, hash |
-| `build` | Prepara `srcdir`/`pkgdir` e executa as fases do KPBUILD | `recipe`, `fetch` |
-| `package` | Lê e escreve `.kpkg.tar.zst` e gera os metadados | libarchive |
+| `fetch` | Baixa fontes e pacotes, verifica hashes, guarda em cache | libcurl, OpenSSL |
+| `build` | Prepara o `<builddir>`, rebaixa privilégios e executa as fases do KPBUILD | `recipe`, `fetch` |
+| `package` | Lê e escreve `.kpkg.tar.zst`; pós-processamento (strip, `attrs`, `so:` automáticos) | libarchive, libcap |
 | `version` | Compara versões e avalia restrições de dependência | — |
 | `db` | Banco de pacotes instalados (leitura, escrita, lock, migrações) | SQLite |
-| `transaction` | Planeja e executa instalação, atualização e remoção | `package`, `db`, `version` |
-| `hooks` | Carrega `*.hook`, casa gatilhos e executa ações por transação | `transaction` |
+| `transaction` | Planeja e executa instalação, atualização e remoção | `package`, `db`, `version`, `accounts`, `hooks` |
+| `hooks` | Carrega `*.hook`, casa gatilhos e executa ações | `config` |
+| `accounts` | Lê `sysusers.d` e `login.defs`, resolve donos e cria contas na raiz de destino (D15, D31) | — |
 | `repo` | Índices de repositórios remotos *(fora do 1º marco)* | `fetch`, `package` |
 | `config` | Lê `/etc/kpb/kpb.conf` e `/etc/kpb/build.conf` | — |
 | `cli` | Comandos, saída e códigos de retorno | todos |
@@ -71,17 +72,17 @@ expansões, arrays e funções se comportam exatamente como o autor da receita e
     de forma irreversível, para o usuário de sistema `kpb-user`, antes de executar qualquer
     parte do KPBUILD (inclusive a leitura de metadados).
 - Como o rebaixamento funciona:
-  1. Cria `<builddir>` com dono `kpb-user` e **copia** o diretório da receita para dentro
+  1. Cria o `<builddir>` (ver 2.4) com dono `kpb-user` e **copia** o diretório da receita para dentro
      dele. Assim, receitas em diretórios que o `kpb-user` não consegue ler (ex.: `/root`)
      continuam funcionando, e o build não escreve no diretório original.
   2. No processo filho: `setgroups(0, NULL)`, `setresgid` e `setresuid` para o `kpb-user`,
      e `prctl(PR_SET_NO_NEW_PRIVS)`. Se qualquer passo falhar, o build aborta.
-  3. `HOME` aponta para `<builddir>`. O `kpb-user` não tem home real nem shell de login
+  3. `HOME` aponta para `<builddir>/home` (D33). No `passwd`, a home do `kpb-user` é `/dev/null`, e ele não tem shell de login
      (`/usr/bin/nologin`).
-  4. O pacote gerado é copiado do `<builddir>` para `/var/cache/kpb/pkg/` pelo processo
+  4. O pacote gerado é copiado do `<builddir>` para o `PKGDEST` (D35) pelo processo
      root, que valida o pacote antes de aceitá-lo.
-- O `kpb-user` é criado na instalação do próprio KPB, como usuário de sistema (UID abaixo
-  de 1000), sem grupos extras. Se ele não existir, um build chamado como root aborta
+- O `kpb-user` tem UID/GID **fixo**, definido na política de contas do Kobalt Linux
+  (D31), e vem do `kobalt-filesystem`. Não tem grupos extras. Se ele não existir, um build chamado como root aborta
   com uma mensagem dizendo como criá-lo.
 - Só a transação (instalar e remover) precisa de root.
 - Os arquivos do pacote saem com dono `root:root` por padrão, gravado direto no tar. Assim
@@ -95,72 +96,221 @@ Todas as operações aceitam `--root <dir>`: banco, configuração e arquivos s�
 resolvidos relativos a essa raiz. Isso é essencial para criar o sistema do Kobalt
 Linux do zero (instalar num chroot ou numa imagem).
 
-## 3. Layout no sistema *(proposta)*
+### 2.4 Diretório de build
+
+`BUILDDIR`, definido em `build.conf`, é onde os builds acontecem. O padrão é **`/var/tmp`**,
+que fica em disco (builds grandes ocupam muitos GB) e sobrevive a reboot. Quem quiser
+velocidade pode apontar para um tmpfs (D33).
+
+Cada build cria um diretório próprio com `mkdtemp`, seguro mesmo em diretório
+compartilhado. Isso funciona tanto para o `kpb-user` quanto para um usuário comum:
+
+```
+/var/tmp/kpb-zlib.a8Xk2q/      # <builddir>
+├── recipe/   # cópia do diretório da receita (D14)
+├── src/      # $srcdir
+├── pkg/      # $pkgdir
+└── home/     # $HOME do build
+```
+
+- **Sucesso:** o `<builddir>` é apagado depois de o pacote ser copiado para o `PKGDEST`.
+- **Falha:** o `<builddir>` é mantido para depuração, e o caminho aparece na mensagem de erro.
+- `--keep` mantém o `<builddir>` mesmo no sucesso. `--clean` apaga mesmo na falha.
+- Nada persiste de um build para o outro. Caches entre builds (ccache, registros de
+  linguagens) terão de ser **explícitos**, configurados no `build.conf` *(futuro)*.
+
+## 3. Layout no sistema
 
 | Caminho | Conteúdo |
 |---|---|
 | `/etc/kpb/kpb.conf` | Configuração geral (repositórios, arquitetura, cache) |
-| `/etc/kpb/build.conf` | `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `MAKEFLAGS`, opções padrão de build |
+| `/etc/kpb/build.conf` | `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `MAKEFLAGS`, `BUILDDIR`, `PKGDEST`, `SRCDEST`, `PACKAGER`, nível do zstd, opções padrão de build |
 | `/etc/kpb/hooks/` | Hooks do administrador (substituem ou desativam os de `/usr/share`) |
 | `/usr/share/kpb/hooks/` | Hooks globais instalados por pacotes ([spec](spec/hooks.md)) |
 | `/var/lib/kpb/kpb.db` | Banco SQLite de pacotes instalados ([spec](spec/banco-local.md)) |
 | `/var/lib/kpb/sync/` | Índices dos repositórios *(futuro)* |
 | `/var/lib/kpb/db.lck` | Lock global de transação (`flock`) |
-| `/var/cache/kpb/pkg/` | Pacotes baixados ou construídos |
-| `/var/cache/kpb/src/` | Fontes baixadas |
+| `/var/cache/kpb/pkg/` | Pacotes baixados, e pacotes construídos como root (`PKGDEST` padrão, D35) |
+| `/var/cache/kpb/src/` | Fontes baixadas em builds como root (`SRCDEST` padrão, D35). Pertence ao `kpb-user` (D48) |
 | `/usr/libexec/kpb/` | Auxiliares bash (`kpbuild-dump`, `kpbuild-run`) |
 
-## 4. Comandos *(proposta)*
+### Destinos de build (D35)
+
+Os destinos são configuráveis no `build.conf`. Os padrões dependem de quem executa:
+
+| Item | Como root (build roda como `kpb-user`) | Como usuário comum |
+|---|---|---|
+| Pacote gerado (`PKGDEST`) | `/var/cache/kpb/pkg/` | Diretório atual |
+| Fontes baixadas (`SRCDEST`) | `/var/cache/kpb/src/` | `$XDG_CACHE_HOME/kpb/src/` (padrão `~/.cache/kpb/src/`) |
+| Log do build | `<builddir>/build.log`, copiado para `PKGDEST` ao lado do pacote | Idem |
+
+## 4. Comandos
+
+### Modelo de consistência (D36)
+
+O Kobalt Linux é **rolling release**. O repositório é só um índice e não garante
+compatibilidade entre combinações de versões. **A coerência é verificada pelo cliente**:
+
+- **Atualização parcial é proibida no fluxo padrão.** Com repositórios *(futuro)*,
+  `kpb install <nome>` primeiro confere se há atualizações pendentes. Se houver, recusa
+  e pede a atualização completa do sistema (`kpb upgrade`).
+- **Toda instalação, atualização ou remoção verifica o que quebra.** Para cada pacote
+  instalado, o KPB confere se todas as dependências (incluindo versões e `so:`, D37)
+  continuam satisfeitas depois da transação. Se não continuarem, aborta e lista os
+  afetados.
+- **A porta de escape é `--break-deps`** (D38). Ela desliga essas verificações e pede
+  confirmação mesmo com `--yes`. A transação fica marcada no histórico.
+
+### Comandos (D39)
 
 ```
-kpb build   [dir]          # constrói o KPBUILD do diretório e gera o pacote
-kpb install <arquivo|nome> # instala um pacote local (nome = repositório, futuro)
-kpb remove  <nome>         # remove um pacote
-kpb upgrade <arquivo>      # atualiza um pacote instalado
-kpb query   [nome]         # lista pacotes instalados ou mostra detalhes
+kpb build   [dir]          # constrói o KPBUILD e gera o pacote (--install: instala em seguida, como root)
+kpb install <arquivo...>   # instala ou atualiza a partir de arquivos (nome = repositório, futuro); --asdeps / --asexplicit definem o motivo
+kpb remove  <nome...>      # remove; recusa se houver dependentes (sem cascata no 1º marco)
+kpb upgrade                # atualiza o sistema inteiro pelos repositórios (futuro)
+kpb query   [nome]         # lista ou detalha instalados; filtros --explicit, --deps, --orphans
+kpb info    <arquivo>      # mostra os metadados de um .kpkg.tar.zst sem instalar
 kpb files   <nome>         # lista os arquivos de um pacote instalado
 kpb owns    <caminho>      # diz qual pacote é dono de um arquivo
-kpb verify  [nome]         # compara arquivos instalados com os hashes registrados
+kpb verify  [nome]         # compara arquivos instalados com o banco
+kpb history                # lista as transações
+kpb clean                  # limpa o cache de pacotes e fontes
+kpb mark    <nome...>      # muda o motivo da instalação: --explicit ou --deps
 ```
+
+O `kpb install <arquivo>` decide sozinho o que fazer:
+
+| Situação | Ação |
+|---|---|
+| Não instalado | Instala |
+| Versão mais nova que a instalada | Atualiza |
+| Mesma versão | Recusa, a menos que se use `--reinstall` |
+| Versão mais antiga | Recusa, a menos que se use `--downgrade` |
+
+Opções do `kpb build`:
+
+| Opção | Efeito |
+|---|---|
+| `--install` | Instala o pacote gerado (exige root) |
+| `--nocheck` | Pula `check()` |
+| `--keep` / `--clean` | Mantém ou apaga o `<builddir>`, invertendo o padrão (seção 2.4) |
+
+### Opções globais
+
+| Opção | Efeito |
+|---|---|
+| `--root <dir>` | Opera numa raiz alternativa (seção 2.3) |
+| `--config <arquivo>` | Usa outro `kpb.conf` |
+| `--yes` | Não pede confirmação. O resumo da transação é mostrado mesmo assim. |
+| `--break-deps` | Desliga a verificação de dependências e de quebra (D38) |
+
+### Códigos de saída
+
+| Código | Significado |
+|---|---|
+| 0 | Sucesso |
+| 1 | Erro |
+| 2 | Uso incorreto |
+| 3 | Lock ocupado |
+| 4 | Transação abortada por verificação (dependência, quebra, conflito, dono) |
 
 ## 5. Transação
 
-1. Obtém o lock (`flock` em `db.lck`). Se ele estiver ocupado, aborta com mensagem clara. Grava a transação como `running` no banco.
+### 5.1 Instalação e atualização
+
+1. Obtém o lock (`flock` em `db.lck`). Se ele estiver ocupado, aborta com mensagem clara.
 2. Lê e valida os pacotes (manifesto, arquitetura, hashes).
-3. Verifica dependências contra o banco local. *(1º marco: só verifica. Resolver e
-   instalar dependências automaticamente fica para quando houver repositórios.)*
-4. Verifica conflitos de arquivo: um caminho que já pertence a outro pacote aborta a
+3. Verifica dependências e quebras (D36): as dependências dos pacotes novos precisam
+   estar satisfeitas, e todo pacote instalado precisa continuar satisfeito depois da
+   transação, incluindo versões e `so:` (D37). Se algo falhar, aborta, a menos que se
+   use `--break-deps` (D38). *(1º marco: só verifica. Buscar dependências nos
+   repositórios fica para quando eles existirem.)*
+4. Verifica conflitos de arquivo (D52): um caminho que pertence a outro pacote, ou que existe no disco sem dono (exceto caminhos de `backup`), aborta a
    transação (sem opção de forçar no 1º marco).
 5. Resolve os donos (D15): todo `owner`/`group` do `.FILES` precisa já existir em
    `<root>/etc/passwd` ou `<root>/etc/group`, ou ser declarado no `usr/lib/sysusers.d/`
    de um pacote da transação. Se faltar algum nome, aborta. O KPB nunca consulta o NSS
-   do sistema hospedeiro.
-6. Cria os usuários e grupos que faltam, a partir do `sysusers.d`
+   do sistema hospedeiro. `root:root` (0:0) é resolvido sem consulta (D31).
+6. Grava a transação como `running` no banco (D46). Este é o primeiro passo que muda
+   alguma coisa. Uma transação recusada nas verificações não deixa rastro no histórico.
+7. Cria os usuários e grupos que faltam, a partir do `sysusers.d`
    ([spec](spec/pacote.md#usuários-e-grupos)).
-7. Executa os hooks globais `PreTransaction` ([spec](spec/hooks.md)) e, em seguida, o `pre_*` de cada pacote.
-8. Extrai cada arquivo como `caminho.kpb-tmp`, aplica dono, modo e capabilities, e
+8. Executa os hooks globais `PreTransaction` ([spec](spec/hooks.md)) e, em seguida, o
+   `pre_*` do `.INSTALL` de cada pacote.
+9. Extrai cada arquivo como `caminho.kpb-tmp`, aplica dono, modo e capabilities, e
    depois faz `rename()` para o nome final. Quando um arquivo novo substitui um
-   existente, ele não fica pela metade.
-9. Trata os arquivos de `backup` ([spec](spec/pacote.md#arquivos-de-backup)).
-10. Atualiza o banco numa única transação SQL e marca a transação como `done`.
-11. Executa o `post_*` de cada pacote, depois os hooks globais `PostTransaction`, e libera o lock.
+   existente, ele não fica pela metade. O SHA-256 de cada arquivo é conferido contra o `.FILES` durante a extração (D52). Numa atualização, arquivos da versão antiga
+   que não existem na nova são apagados.
+10. Trata os arquivos de `backup` ([spec](spec/pacote.md#arquivos-de-backup)).
+11. Atualiza o banco numa única transação SQL e marca a transação como `done`.
+12. Executa o `post_*` do `.INSTALL` de cada pacote, depois os hooks globais
+    `PostTransaction`, e libera o lock.
 
-Se algo falhar antes do passo 6, nada muda no sistema. Usuários criados no passo 6
+Se algo falhar antes do passo 6, nada muda no sistema. Usuários criados no passo 7
 continuam existindo mesmo que a transação falhe depois. Isso é inofensivo e segue a
-regra de nunca remover usuários. Se falhar durante o passo 8,
-o KPB remove os `.kpb-tmp` e restaura o estado anterior quando possível. Um journal de
-transação para recuperar depois de um crash fica para o futuro. Por enquanto, o KPB só detecta a interrupção e avisa (D18).
+regra de nunca remover usuários. Se falhar durante o passo 9, o KPB remove os
+`.kpb-tmp` e restaura o estado anterior quando possível. Um journal de transação para
+recuperar depois de um crash fica para o futuro. Por enquanto, o KPB só detecta a
+interrupção e avisa (D18).
 
-## 6. Dependências de terceiros *(proposta)*
+### 5.2 Remoção (D45)
+
+1. Obtém o lock.
+2. Verifica dependentes: se algum pacote que fica instalado depende de um pacote
+   removido, inclusive por `provide` ou `so:`, aborta e lista os dependentes. A
+   exceção é `--break-deps` (D38). Não há remoção em cascata no 1º marco.
+3. Grava a transação como `running` (D46).
+4. Executa os hooks globais `PreTransaction` e o `pre_remove` do `.INSTALL` guardado no banco.
+5. Apaga os arquivos e symlinks do pacote. Um arquivo de `backup` modificado vira
+   `<caminho>.kpbsave` ([spec](spec/pacote.md#arquivos-de-backup)).
+6. Remove os diretórios do pacote que ficaram vazios e que nenhum outro pacote
+   referencia, do mais profundo para o mais raso.
+7. Atualiza o banco numa única transação SQL e marca a transação como `done`.
+8. Executa o `post_remove` e os hooks globais `PostTransaction`, e libera o lock.
+
+Contas criadas para o pacote continuam existindo (D15).
+
+## 6. Dependências de terceiros
+
+### Compilador (D40)
+
+O mínimo é **GCC 14 ou Clang 18**, por causa de `std::expected` e `std::print` (C++23, D7).
+Não há bibliotecas de formatação nem de utilidades além das listadas abaixo.
+
+### Bibliotecas de runtime (D40)
 
 | Biblioteca | Uso |
 |---|---|
 | libarchive | ler e escrever tar com zstd |
 | libcurl | downloads |
-| SQLite | banco local (decidido, D11) |
+| SQLite | banco local (D11) |
 | libcap | converter capabilities de texto para o xattr `security.capability` (D15) |
 | OpenSSL libcrypto | SHA-256 para verificar fontes e arquivos (D21) |
-| bash | executar KPBUILD |
+
+A lista é fechada. Os parsers de linha de comando, INI (hooks), configuração e
+`sysusers.d` são escritos no próprio KPB. Uma dependência nova exige decisão registrada.
+
+Só para desenvolvimento: **Catch2** (testes).
+
+### Ferramentas externas
+
+| Ferramenta | Uso |
+|---|---|
+| bash ≥ 5 | executar KPBUILD e scripts `.INSTALL` |
+| `strip` (binutils) | opção `strip` do build |
+
+A criação de usuários não depende do `useradd`: o KPB grava `passwd`, `group` e
+`shadow` diretamente (D15).
+
+### Binário estático de resgate (D41)
+
+O KPB depende de bibliotecas que ele mesmo atualiza. Se uma atualização de libarchive,
+libcurl, SQLite, OpenSSL ou libcap der errado, o próprio gerenciador de pacotes para
+de funcionar.
+
+- A opção de CMake **`KPB_STATIC`** gera um binário estático.
+- O Kobalt mantém o `kpb` dinâmico como padrão e oferece o pacote **`kpb-static`** para
+  resgate, que instala `/usr/bin/kpb-static`. O uso é documentado no manual do usuário (K5).
 
 Assinaturas de pacotes e repositórios ficam fora do 1º marco. A escolha entre
-GPG e minisign/ed25519 está em [decisões](decisoes.md).
+GPG e minisign/ed25519 está em [decisões](decisoes.md) (Q12).

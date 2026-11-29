@@ -1,83 +1,146 @@
 # Formato do pacote `.kpkg.tar.zst`
 
-Status: **rascunho**. O contêiner tar + zstd é decidido; o resto é proposta.
+Status: **revisada** (2026-11-28). O contêiner tar + zstd foi decidido na D4. As
+referências Dn apontam para [decisões](../decisoes.md).
 
 ## Nome do arquivo
 
 ```
-<pkgname>-[<epoch>:]<pkgver>-<pkgrel>-<arch>.kpkg.tar.zst
+<pkgname>-<pkgver>-<pkgrel>-<arch>.kpkg.tar.zst
 zlib-1.3.1-1-x86_64.kpkg.tar.zst
 ```
 
 O nome é só conveniência. A fonte da verdade é o `.KPKGINFO` dentro do pacote.
 
-## Conteúdo
+O **epoch não entra no nome do arquivo** (D51), porque o `:` não sobrevive em releases
+do GitHub. Não há risco de colisão: o epoch só serve para ordenar valores diferentes
+de `pkgver`. Todos os componentes do nome usam apenas `[A-Za-z0-9._-]`.
 
-Um arquivo tar (formato pax), comprimido com zstd. As entradas de metadados vêm
-**primeiro**, nesta ordem, para que possam ser lidas sem descomprimir o pacote inteiro:
+## Contêiner
+
+- Tar no formato **pax**, comprimido com **zstd**. O nível é configurável no `build.conf`
+  (padrão 19, multithread). O **checksum do frame** zstd fica sempre ativado, para
+  detectar corrupção no download (D53).
+- As entradas de metadados vêm **primeiro**, nesta ordem, para que possam ser lidas sem
+  descomprimir o pacote inteiro:
 
 | Entrada | Obrigatória | Conteúdo |
 |---|---|---|
 | `.KPKGINFO` | sim | Metadados do pacote |
 | `.FILES` | sim | Manifesto de arquivos com hashes |
-| `.INSTALL` | não | Hooks de instalação |
+| `.INSTALL` | não | Script de instalação |
 
-Em seguida vem a carga: os caminhos são relativos à raiz (`usr/lib/libz.so.1`), sem `/`
-inicial, sem `..` e sem entradas absolutas. O instalador rejeita pacotes que violem isso.
+- Em seguida vem a carga. Os caminhos são relativos à raiz (`usr/lib/libz.so.1`), sem `/`
+  inicial, sem `..`, sem entradas absolutas, em UTF-8 válido e **sem caracteres de
+  controle** (TAB, quebra de linha etc.), inclusive nos alvos de symlinks. As entradas
+  estão **ordenadas por caminho, byte a byte**, e cada diretório aparece antes do seu
+  conteúdo (D53).
+- Nos cabeçalhos do tar, UID e GID numéricos são `0` e o instalador os ignora. Valem os
+  nomes (`uname`/`gname`) e o `.FILES`. Os mtimes têm como teto o `SOURCE_DATE_EPOCH` (D50).
+
+O instalador rejeita o pacote inteiro se qualquer uma dessas regras for violada.
 
 ## `.KPKGINFO`
 
-Texto UTF-8, uma linha `chave = valor` por entrada. Chaves de lista se repetem.
+Texto UTF-8, uma linha `chave = valor` por entrada. **Não há comentários.** A primeira
+linha é obrigatoriamente `format = <n>`, e o instalador recusa um formato que não
+conhece antes de ler o resto. Chaves de lista se repetem e são sempre **no singular** (D44).
 
 ```
 format = 1
 pkgname = zlib
-pkgver = 1:1.3.1-1      # [epoch:]pkgver-pkgrel completo
+pkgver = 1.3.1-1
 pkgdesc = Biblioteca de compressão
 url = https://zlib.net
 arch = x86_64
 license = Zlib
-builddate = 1764280800  # epoch Unix
+builddate = 1764280800
 packager = Nome <email>
-size = 412672           # bytes instalados
+size = 412672
 depend = glibc
-provides = libz.so=1
+depend = so:libc.so.6
+provide = so:libz.so.1
 backup = etc/exemplo.conf
-origin = source         # source | repo:<nome>
 ```
 
-`format` permite que o formato evolua: o instalador recusa versões que não conhece.
+| Chave | Conteúdo | Origem no KPBUILD | Repete |
+|---|---|---|---|
+| `format` | Versão do formato (hoje `1`) | — | não |
+| `pkgname` | Nome do pacote | `pkgname` | não |
+| `pkgver` | Versão completa `[epoch:]pkgver-pkgrel` | `epoch`, `pkgver`, `pkgrel` | não |
+| `pkgdesc` | Descrição | `pkgdesc` | não |
+| `url` | Página do projeto | `url` | não |
+| `arch` | Arquitetura ou `any` | `arch` | não |
+| `builddate` | `SOURCE_DATE_EPOCH` do build (D50) | — | não |
+| `packager` | Quem construiu, `Nome <email>` | `build.conf` | não |
+| `size` | Bytes instalados | — | não |
+| `license` | Licença | `license` | sim |
+| `depend` | Dependência | `depends` + `so:` automáticos (D37) | sim |
+| `optdepend` | `nome: motivo` | `optdepends` | sim |
+| `provide` | Nome fornecido | `provides` + `so:` automáticos (D37) | sim |
+| `conflict` | Conflito | `conflicts` | sim |
+| `replace` | Pacote substituído | `replaces` | sim |
+| `backup` | Arquivo de configuração preservado | `backup` | sim |
+
+A origem do pacote (local ou de um repositório) **não** fica no `.KPKGINFO`: o mesmo
+arquivo pode ser construído localmente e publicado depois. A origem é gravada pelo KPB
+no banco, na instalação (D43).
 
 ## `.FILES`
 
-Uma linha por entrada, campos separados por TAB, ordenadas por caminho:
+Uma linha por entrada, campos separados por TAB, na mesma ordem das entradas do tar:
 
 ```
 <tipo>	<modo octal>	<dono>	<grupo>	<tamanho>	<sha256 | alvo do link | ->	<caps | ->	<caminho>
-f	0644	root	root	108632	9f2c…	-	usr/lib/libz.so.1.3.1
-l	0777	root	root	0	libz.so.1.3.1	-	usr/lib/libz.so.1
-d	0755	root	root	0	-	-	usr/lib
-d	0700	postgres	postgres	0	-	-	var/lib/postgres
+d	0755	root	root	0	-	-	usr
+d	0755	root	root	0	-	-	usr/bin
 f	0755	root	root	72104	41ab…	cap_net_raw+ep	usr/bin/ping
+d	0755	root	root	0	-	-	usr/lib
+l	0777	root	root	0	libz.so.1.3.1	-	usr/lib/libz.so.1
+f	0644	root	root	108632	9f2c…	-	usr/lib/libz.so.1.3.1
+d	0755	root	root	0	-	-	var
+d	0755	root	root	0	-	-	var/lib
+d	0700	postgres	postgres	0	-	-	var/lib/postgres
 ```
 
 Donos e grupos aparecem **por nome**, nunca por número (D15). O instalador resolve os
-nomes na raiz de destino. As capabilities usam a notação textual do `cap_from_text(3)`.
-O tar guarda os mesmos nomes (`uname`/`gname`) e as capabilities no xattr pax
-`security.capability`, mas a fonte da verdade é o `.FILES`.
+nomes na raiz de destino. As capabilities usam a notação textual do `cap_from_text(3)` e
+também ficam gravadas no xattr pax `security.capability` do tar.
 
 Tipos: `f` arquivo, `d` diretório, `l` symlink. O tipo `h` (hardlink) fica **reservado**
 para um eventual suporte nativo e hoje é inválido (D24). Nós de dispositivo, FIFOs e
-sockets são proibidos (D25).
+sockets são proibidos (D25). Diretórios e symlinks têm tamanho `0`, e symlinks têm modo `0777`.
 
-**O instalador rejeita o pacote inteiro** se o tar contiver qualquer entrada que não
-seja arquivo comum, diretório ou symlink. Isso inclui entradas de hardlink, o que fecha
-por construção o ataque de "hardlink para um arquivo do sistema seguido de escrita".
+**Todo diretório pai** de uma entrada precisa constar no `.FILES` (e no tar). Um pacote
+com diretório pai implícito é rejeitado (D54).
 
-O `.FILES` serve para três coisas: a verificação de conflitos antes de extrair, o
-`kpb verify` e a gravação no banco local sem precisar reler o tar.
+### O manifesto é verificado (D52)
 
-## Hooks
+- O conjunto de entradas do tar precisa ser **idêntico** ao do `.FILES`: mesmos caminhos,
+  mesmos tipos, na mesma ordem. Isso inclui não conter nenhuma entrada de hardlink, o
+  que fecha por construção o ataque de "hardlink para um arquivo do sistema seguido de escrita".
+- O SHA-256 de cada arquivo é calculado **durante a extração** e comparado com o do `.FILES`.
+- Qualquer divergência aborta a transação e apaga os `.kpb-tmp`.
+
+O `.FILES` serve para a verificação de conflitos antes de extrair, para o `kpb verify`
+e para a gravação no banco local sem precisar reler o tar.
+
+## Conflitos com o disco (D52)
+
+Antes de extrair qualquer coisa, para cada arquivo ou symlink do pacote:
+
+| Situação do caminho no disco | Resultado |
+|---|---|
+| Não existe | Instala |
+| Pertence à versão antiga do mesmo pacote (atualização) | Substitui |
+| Pertence a outro pacote | **Conflito**: aborta |
+| Existe e não pertence a nenhum pacote | **Conflito**: aborta. A exceção são os caminhos de `backup` (abaixo) |
+
+Diretórios que já existem são aceitos e compartilhados (o pacote passa a referenciá-los).
+Se o tipo no disco for diferente do tipo no pacote (ex.: diretório no lugar de um
+arquivo), é conflito.
+
+## Scripts de instalação (`.INSTALL`)
 
 O `.INSTALL` é um script bash com funções opcionais:
 
@@ -90,8 +153,8 @@ pre_remove()   { :; }   # $1 = versão atual
 post_remove()  { :; }
 ```
 
-Os hooks rodam como root, com `chroot` em `--root` quando ele é diferente de `/`. Uma
-falha num hook `post_*` gera aviso e não desfaz a transação. Uma falha num hook `pre_*`
+Os scripts rodam como root, com `chroot` em `--root` quando ele é diferente de `/`. Uma
+falha numa função `post_*` gera aviso e não desfaz a transação. Uma falha numa função `pre_*`
 aborta a transação (D17).
 
 ## Usuários e grupos
@@ -107,22 +170,34 @@ u postgres - "PostgreSQL" /var/lib/postgres
 O KPB tem uma implementação própria desse formato e não depende do systemd. No 1º marco,
 ela cobre as linhas `u`, `g` e `m`, com UID/GID automático (`-`) ou fixo.
 
-- Usuários são criados antes da extração, em `<root>/etc/passwd`, `<root>/etc/group`
-  e `<root>/etc/shadow`. A conta fica bloqueada e o shell é `/usr/bin/nologin`, a menos
-  que o `sysusers.d` diga outra coisa.
-- UIDs/GIDs automáticos vêm da faixa de sistema (ainda a definir, ver Q18).
+- Usuários são criados antes da extração, em `<root>/etc/passwd`, `<root>/etc/group`,
+  `<root>/etc/shadow` e, se existir, `<root>/etc/gshadow` (D53). A conta fica bloqueada e o
+  shell é `/usr/bin/nologin`, a menos que o `sysusers.d` diga outra coisa.
+- Enquanto grava esses arquivos, o KPB segura o mesmo lock que as ferramentas do shadow
+  usam (`<root>/etc/.pwd.lock`, no protocolo do `lckpwdf(3)`). Assim, um `useradd`
+  rodando ao mesmo tempo não corrompe os arquivos (D53). Com `--root`, o lock é o da raiz
+  de destino, e por isso o KPB implementa o protocolo em vez de chamar o `lckpwdf`.
+- UIDs/GIDs automáticos são alocados **de cima para baixo**, de `SYS_UID_MAX` até
+  `SYS_UID_MIN` (o mesmo vale para GIDs), pulando os já usados. Os limites vêm de
+  `<root>/etc/login.defs`. Sem esse arquivo, o padrão é 100–999 (D31).
+- `root:root` (0:0) é **embutido**: o KPB resolve esse nome sem consultar o `passwd`,
+  e assim o primeiro pacote pode ser instalado numa raiz vazia (D31).
 - **Usuários e grupos nunca são removidos**, nem quando o pacote sai. Reaproveitar o UID
   depois entregaria arquivos órfãos a um usuário novo.
 
 ## Arquivos de backup
 
-Para cada caminho listado em `backup`:
+Para cada caminho listado em `backup` (o "antigo" é o hash registrado no banco na instalação anterior):
 
-| Situação na atualização | Ação |
+| Situação | Ação |
 |---|---|
-| Arquivo no disco igual ao do pacote antigo | Sobrescreve com o novo |
-| Arquivo no disco modificado, novo igual ao antigo | Mantém o do disco |
-| Arquivo no disco modificado, novo diferente | Mantém o do disco; grava o novo como `<caminho>.kpbnew` |
+| Instalação nova, arquivo não existe no disco | Instala |
+| Instalação nova, arquivo já existe no disco sem dono | Mantém o do disco, grava o novo como `<caminho>.kpbnew` e avisa (D53) |
+| Atualização, disco igual ao antigo | Sobrescreve com o novo |
+| Atualização, disco já igual ao novo | Nada a fazer |
+| Atualização, disco modificado, novo igual ao antigo | Mantém o do disco |
+| Atualização, disco modificado, novo diferente | Mantém o do disco; grava o novo como `<caminho>.kpbnew` e avisa |
+| Atualização, arquivo apagado pelo administrador | Instala o novo (D53) |
 
 Na remoção, um arquivo de backup modificado é renomeado para `<caminho>.kpbsave`
 em vez de ser apagado.

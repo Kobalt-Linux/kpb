@@ -1,6 +1,7 @@
 # Banco de dados local
 
-Status: **rascunho**. O motor está decidido: SQLite em modo WAL (D11). O esquema abaixo é proposta.
+Status: **revisada** (2026-11-28). Motor SQLite em modo WAL (D11). As referências Dn
+apontam para [decisões](../decisoes.md).
 
 ## Arquivos
 
@@ -37,8 +38,8 @@ CREATE TABLE packages (
     id            INTEGER PRIMARY KEY,
     name          TEXT NOT NULL UNIQUE,
     epoch         INTEGER NOT NULL DEFAULT 0,
-    version       TEXT NOT NULL,              -- pkgver
-    rel           INTEGER NOT NULL,           -- pkgrel
+    pkgver        TEXT NOT NULL,
+    pkgrel        INTEGER NOT NULL,
     description   TEXT NOT NULL,
     url           TEXT,
     arch          TEXT NOT NULL,
@@ -46,8 +47,8 @@ CREATE TABLE packages (
     build_date    INTEGER NOT NULL,           -- epoch Unix
     install_date  INTEGER NOT NULL,
     packager      TEXT,
-    reason        TEXT NOT NULL CHECK (reason IN ('explicit', 'dependency')),
-    origin        TEXT NOT NULL,              -- 'source' | 'repo:<nome>'
+    reason        TEXT NOT NULL CHECK (reason IN ('explicit', 'dependency')),   -- --asdeps / kpb mark (D42)
+    origin        TEXT NOT NULL,              -- 'local' | 'repo:<nome>', gravado na instalação (D43)
     install_script BLOB                       -- conteúdo do .INSTALL, se houver
 );
 
@@ -99,11 +100,11 @@ CREATE TABLE dirs (
 );
 CREATE INDEX dirs_by_pkg ON dirs (package_id);
 
--- Arquivos de configuração preservados e o hash que o pacote instalou.
+-- Arquivos de configuração preservados.
 CREATE TABLE backups (
     package_id INTEGER NOT NULL REFERENCES packages(id) ON DELETE CASCADE,
     path       TEXT NOT NULL,
-    sha256     BLOB NOT NULL,
+    sha256     BLOB NOT NULL,                 -- hash do arquivo que veio no pacote, mesmo se gravado como .kpbnew (D54)
     PRIMARY KEY (package_id, path)
 );
 
@@ -113,15 +114,18 @@ CREATE TABLE transactions (
     started_at  INTEGER NOT NULL,
     finished_at INTEGER,
     command     TEXT NOT NULL,                -- linha de comando
+    break_deps  INTEGER NOT NULL DEFAULT 0,   -- 1 se usou --break-deps (D38)
     status      TEXT NOT NULL CHECK (status IN ('running', 'done', 'failed'))
 );
 
 CREATE TABLE transaction_items (
     transaction_id INTEGER NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
-    action      TEXT NOT NULL CHECK (action IN ('install', 'upgrade', 'remove')),
+    action      TEXT NOT NULL CHECK (action IN ('install', 'upgrade', 'reinstall', 'downgrade', 'remove', 'mark')),
     name        TEXT NOT NULL,
     old_version TEXT,                         -- [epoch:]pkgver-pkgrel
-    new_version TEXT
+    new_version TEXT,
+    old_reason  TEXT,                         -- preenchidos quando o motivo muda (mark, --asdeps, --asexplicit)
+    new_reason  TEXT
 );
 
 -- Hooks PostTransaction de cada transação (D30).
@@ -140,6 +144,12 @@ CREATE TABLE transaction_hooks (
   linha de defesa.
 - **Diretórios ficam numa tabela separada** porque são compartilhados. Na remoção, um
   diretório só é apagado do disco quando nenhum outro pacote o referencia e ele está vazio.
+  Para isso funcionar, todo diretório pai de uma entrada precisa constar no `.FILES`
+  (D54, [pacote](pacote.md#files)).
+- **Uma atualização preserva o `id`** do pacote. Só a linha de `packages` e as tabelas
+  filhas são reescritas (D54).
+- **O motivo da instalação (`reason`)** é mantido em atualizações e reinstalações. Ele só
+  muda com `--asdeps`, `--asexplicit` ou `kpb mark` (D54).
 - **Caminhos são TEXT em UTF-8.** O Linux aceita bytes arbitrários em caminhos, mas o
   KPB rejeita, na hora do build, pacotes com caminhos que não sejam UTF-8 válido.
   Assim o banco continua consultável com o `sqlite3`.
@@ -148,7 +158,7 @@ CREATE TABLE transaction_hooks (
 - **Os donos são gravados de duas formas** (D15): o nome mostra a intenção do pacote, e
   o número resolvido na instalação serve para o `kpb verify` detectar mudanças. Se o
   UID de um nome mudar depois, o `verify` aponta a divergência.
-- **Exceções do administrador** (como `dpkg-statoverride`) ficam para depois (Q19).
+- **Exceções do administrador** (como `dpkg-statoverride`) ficam para depois do 1º marco (D57).
   Elas terão uma tabela própria, que `verify` e as atualizações vão respeitar.
 - `makedepends` e `checkdepends` não vão para o banco local, porque não importam
   depois da instalação.
@@ -159,10 +169,15 @@ O SQLite garante a consistência do banco, mas não a do sistema de arquivos. A 
 
 1. `flock(db.lck, LOCK_EX | LOCK_NB)`. Se falhar, existe outra transação e o KPB aborta.
    Com `flock`, o lock é liberado sozinho se o processo morrer, então não sobra lock velho.
-2. Um commit grava a linha em `transactions` com `status = 'running'` e os itens.
+2. Depois de todas as verificações, um commit grava a linha em `transactions` com `status = 'running'` e os itens (D46).
 3. Operações no disco: extração para `.kpb-tmp` e depois `rename()`, remoções.
 4. Uma **única** transação SQL atualiza `packages` e as tabelas filhas e marca
    `status = 'done'`.
+5. `PRAGMA wal_checkpoint(TRUNCATE)`: o WAL é esvaziado, mas o arquivo `-wal` continua
+   existindo, como a leitura sem root exige (D12, D54).
+
+**Todo comando que escreve no banco** pega o lock e registra uma transação, inclusive
+o `kpb mark` (`action = 'mark'`). Assim, qualquer mudança aparece no `kpb history` (D54).
 
 Se um comando encontrar uma transação `running` sem o lock ocupado, a execução anterior
 foi interrompida. O KPB avisa e mostra os itens. A recuperação automática fica para o futuro (D18).
@@ -174,6 +189,7 @@ encontrar hooks `pending` sem o lock ocupado, ele avisa quais hooks não rodaram
 ## Migrações
 
 Cada versão do esquema tem um script de migração embutido no binário. Ao abrir o
-banco com `user_version` menor que a atual, o KPB aplica as migrações em ordem, dentro
-de uma transação, com o lock ocupado. Se `user_version` for maior que a versão
+banco com `user_version` menor que a atual, o KPB primeiro copia o banco para
+`kpb.db.bak-v<versão antiga>` e depois aplica as migrações em ordem, dentro de uma
+transação, com o lock ocupado. A cópia só é apagada na próxima migração bem-sucedida (D54). Se `user_version` for maior que a versão
 conhecida, o KPB recusa abrir para escrita.
