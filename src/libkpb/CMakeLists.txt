@@ -10,7 +10,10 @@ endif()
 
 add_library(libkpb STATIC
     core/error.cpp
+    core/hex.cpp
     core/number_parsing.cpp
+    core/text_lines.cpp
+    core/utf8.cpp
     db/database.cpp
     db/database_directory.cpp
     db/column_codes.cpp
@@ -25,6 +28,11 @@ add_library(libkpb STATIC
     db/transaction_lock.cpp
     db/transaction_log.cpp
     fs/file_descriptor.cpp
+    package/field_rules.cpp
+    package/manifest_parser.cpp
+    package/manifest_writer.cpp
+    package/package_info_parser.cpp
+    package/package_info_writer.cpp
     version/constraint.cpp
     version/constraint_operator.cpp
     version/name_rules.cpp

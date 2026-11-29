@@ -82,6 +82,25 @@ backup = etc/exemplo.conf
 | `replace` | Pacote substituído | `replaces` | sim |
 | `backup` | Arquivo de configuração preservado | `backup` | sim |
 
+Regras de leitura (D81):
+
+- **Obrigatórias:** `format`, `pkgname`, `pkgver`, `pkgdesc`, `arch`, `builddate`, `size` e
+  pelo menos um `license`. **Opcionais:** `url`, `packager` e as listas `depend`,
+  `optdepend`, `provide`, `conflict`, `replace` e `backup`. Uma chave que não se repete
+  não pode aparecer duas vezes.
+- **Chave desconhecida é erro** dentro do `format = 1`. Chaves novas só entram junto com
+  um `format` novo.
+- Cada linha é exatamente `chave = valor`, separada no **primeiro** ` = `. O valor pode
+  conter `=` (`provide = sh=5.2`). Não há linhas vazias; a quebra de linha final é opcional.
+- `arch` aceita `[a-z0-9_]+` (ex.: `x86_64`, `aarch64`, `any`), porque entra no nome do
+  arquivo (D51).
+- `license` traz um identificador por linha, com os caracteres de um identificador SPDX
+  (`[A-Za-z0-9.+-]`), inclusive `LicenseRef-*`. Expressões como `MIT OR Apache-2.0` não
+  são aceitas.
+- `optdepend` é sempre `nome: motivo`, com motivo não vazio.
+- `builddate` e `size` são inteiros decimais.
+- Versões e restrições seguem [versoes.md](versoes.md).
+
 A origem do pacote (local ou de um repositório) **não** fica no `.KPKGINFO`: o mesmo
 arquivo pode ser construído localmente e publicado depois. A origem é gravada pelo KPB
 no banco, na instalação (D43).
@@ -102,6 +121,17 @@ d	0755	root	root	0	-	-	var
 d	0755	root	root	0	-	-	var/lib
 d	0700	postgres	postgres	0	-	-	var/lib/postgres
 ```
+
+Regras de leitura (D82):
+
+- São exatamente 8 campos separados por TAB, uma entrada por linha, sem linhas vazias.
+- **Modo:** exatamente 4 dígitos octais (`0644`, `4755`).
+- **Dono e grupo:** a regra de nomes do `sysusers.d`, `[a-z_][a-z0-9_-]*` (`root`,
+  `postgres`, `kpb-user`).
+- **Hash:** 64 dígitos hexadecimais minúsculos, só para `f`. Em `d` o campo é `-`; em `l`,
+  é o alvo do symlink.
+- **Capabilities:** só em `f`. Em diretórios e symlinks, o campo é `-`.
+- **Manifesto vazio** é válido: um metapacote pode não ter arquivos.
 
 Donos e grupos aparecem **por nome**, nunca por número (D15). O instalador resolve os
 nomes na raiz de destino. As capabilities usam a notação textual do `cap_from_text(3)` e

@@ -41,7 +41,7 @@ Separar os dois permite testar a lógica sem a CLI e, no futuro, criar outros fr
 | `recipe` | Lê os metadados de um KPBUILD e valida os campos | bash (processo externo) |
 | `fetch` | Baixa fontes e pacotes, verifica hashes, guarda em cache | libcurl, OpenSSL |
 | `build` | Prepara o `<builddir>`, rebaixa privilégios e executa as fases do KPBUILD | `recipe`, `fetch` |
-| `package` | Lê e escreve `.kpkg.tar.zst`; pós-processamento (strip, `attrs`, `so:` automáticos) | libarchive, libcap |
+| `package` | Lê e escreve `.kpkg.tar.zst`; pós-processamento (strip, `attrs`, `so:` automáticos) | `version` (D80), libarchive, libcap |
 | `version` | Compara versões e avalia restrições de dependência | — |
 | `db` | Banco de pacotes instalados (leitura, escrita, lock, migrações) | SQLite |
 | `transaction` | Planeja e executa instalação, atualização e remoção | `package`, `db`, `version`, `accounts`, `hooks` |

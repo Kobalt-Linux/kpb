@@ -82,6 +82,9 @@
 | D77 | 2026-11-29 | **Leitura só aceita a versão atual do esquema.** Um banco mais novo é recusado, porque pode ter dados que esta versão não entende. Um mais antigo também, porque precisa de uma migração, que só quem escreve pode fazer. |
 | D78 | 2026-11-29 | **`<root>/var/lib/kpb` é criado pela transação** quando não existe, com modo `0755` em cada nível criado, antes de pegar o lock. Isso permite o bootstrap numa raiz vazia. |
 | D79 | 2026-11-29 | **Definição de órfão:** pacote com `reason = dependency` que nenhum outro pacote instalado exige, nem pelo nome nem por um `provides` (inclusive `so:`). Só conta a dependência direta, como no `pacman -Qdt`, e restrições de versão são ignoradas. ([banco local](spec/banco-local.md)) |
+| D80 | 2026-11-29 | **O `package` depende do `version`**, para validar a versão do `.KPKGINFO` e as restrições das listas (`depend`, `provide`, `conflict` etc.) com as mesmas regras do resto do KPB, sem duplicá-las. |
+| D81 | 2026-11-29 | **Leitura do `.KPKGINFO`:** chaves obrigatórias `format`, `pkgname`, `pkgver`, `pkgdesc`, `arch`, `builddate`, `size` e ao menos um `license`; chave desconhecida é erro no `format = 1`; linha `chave = valor` separada no primeiro ` = `, sem linhas vazias; `arch` em `[a-z0-9_]+`; `license` com um identificador SPDX por linha (`[A-Za-z0-9.+-]`); `optdepend` sempre `nome: motivo`; `replace` aceita todos os operadores. |
+| D82 | 2026-11-29 | **Leitura do `.FILES`:** 8 campos por TAB; modo com exatamente 4 dígitos octais; dono e grupo em `[a-z_][a-z0-9_-]*`; hash com 64 dígitos hexadecimais minúsculos, só em `f`; capabilities só em `f`; manifesto vazio é válido. |
 
 ## Em aberto
 

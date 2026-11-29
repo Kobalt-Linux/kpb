@@ -29,6 +29,20 @@ enum class ErrorCode : std::uint8_t {
     DatabaseInvalidValue, ///< A stored value is not one the schema allows. Params: column, value.
     PackageNotFound,      ///< Params: package name.
     TransactionNotFound,  ///< Params: transaction id.
+
+    // package module: .KPKGINFO (D81)
+    PackageInfoUnsupportedFormat, ///< Params: format value.
+    PackageInfoInvalidLine,       ///< Not "key = value", not UTF-8, or empty. Params: line.
+    PackageInfoUnknownKey,        ///< Params: line, key.
+    PackageInfoDuplicateKey,      ///< A single-valued key repeated. Params: line, key.
+    PackageInfoMissingKey,        ///< Params: key.
+    PackageInfoInvalidValue,      ///< Params: line, key, value.
+
+    // package module: .FILES (D82)
+    ManifestInvalidLine,   ///< Wrong number of fields or empty line. Params: line.
+    ManifestInvalidField,  ///< Params: line, field name.
+    ManifestOutOfOrder,    ///< Paths not in strictly increasing byte order. Params: line.
+    ManifestMissingParent, ///< Params: line, path.
 };
 
 } // namespace kpb::core

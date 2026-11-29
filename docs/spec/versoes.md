@@ -65,7 +65,7 @@ Operadores: `=`, `<`, `<=`, `>`, `>=`. O que cada lista aceita:
 
 | Lista | Operadores |
 |---|---|
-| `depends`, `makedepends`, `checkdepends`, `conflicts` | Todos |
+| `depends`, `makedepends`, `checkdepends`, `conflicts`, `replaces` | Todos (`replaces`: D81) |
 | `provides` | Só `=` (ex.: `sh=5.2`), ou sem versão |
 | `optdepends` | Sem versão (`nome: motivo`) |
 
