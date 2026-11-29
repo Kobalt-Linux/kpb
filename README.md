@@ -20,4 +20,10 @@ Fase de **arquitetura e especificação**. Ainda não há código.
 - [Banco de dados local](docs/spec/banco-local.md)
 - [Versões e dependências](docs/spec/versoes.md)
 - [Hooks globais](docs/spec/hooks.md)
+- [Convenções de código](docs/convencoes.md)
 - [Decisões e questões em aberto](docs/decisoes.md)
+
+## Licença
+
+- Código: [GPL-3.0-or-later](LICENSE).
+- Documentação (`docs/`): [CC-BY-SA-4.0](docs/LICENSE).

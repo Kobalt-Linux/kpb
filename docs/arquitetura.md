@@ -49,7 +49,19 @@ Separar os dois permite testar a lógica sem a CLI e, no futuro, criar outros fr
 | `accounts` | Lê `sysusers.d` e `login.defs`, resolve donos e cria contas na raiz de destino (D15, D31) | — |
 | `repo` | Índices de repositórios remotos *(fora do 1º marco)* | `fetch`, `package` |
 | `config` | Lê `/etc/kpb/kpb.conf` e `/etc/kpb/build.conf` | — |
+| `i18n` | Camada de tradução: toda mensagem ao usuário passa por aqui (D58, D59) | gettext (libc) |
 | `cli` | Comandos, saída e códigos de retorno | todos |
+
+Módulos de infraestrutura (D62), usados pelos módulos acima:
+
+| Módulo | Responsabilidade | Depende de |
+|---|---|---|
+| `core` | Tipo de erro (`kpb::core::Error`), `expected`, tipos básicos | — |
+| `fs` | Caminhos relativos ao `--root`, escrita atômica, arquivos `.kpb-tmp` | `core` |
+| `process` | Execução de processos, rebaixamento de privilégios, `chroot` | `core` |
+| `crypto` | Camada sobre o SHA-256 do OpenSSL | OpenSSL |
+
+Não existe um módulo `util` genérico. As regras de organização e de fronteira entre módulos estão em [convenções](convencoes.md).
 
 ### 2.1 Como o KPBUILD é lido
 
@@ -290,7 +302,9 @@ Não há bibliotecas de formatação nem de utilidades além das listadas abaixo
 A lista é fechada. Os parsers de linha de comando, INI (hooks), configuração e
 `sysusers.d` são escritos no próprio KPB. Uma dependência nova exige decisão registrada.
 
-Só para desenvolvimento: **Catch2** (testes).
+A tradução usa o **gettext** da própria libc (D59). Não é uma biblioteca a mais na glibc. No `kpb-static`, ou se um dia o Kobalt usar musl, pode ser preciso ligar a `libintl` à parte.
+
+Só para desenvolvimento: **Catch2** (testes) e as ferramentas do gettext (`xgettext`, `msgfmt`) para gerar os catálogos.
 
 ### Ferramentas externas
 

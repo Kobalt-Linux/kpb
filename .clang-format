@@ -1,0 +1,28 @@
+# KPB code style (docs/convencoes.md, D61)
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: Latest
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakTemplateDeclarations: Yes
+BreakBeforeBraces: Attach
+PointerAlignment: Left
+NamespaceIndentation: None
+FixNamespaceComments: true
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  # Standard library: <vector>, <string>, ...
+  - Regex: '^<[a-z_]+>$'
+    Priority: 2
+  # Project headers: "version/version.hpp"
+  - Regex: '^"'
+    Priority: 4
+  # Third-party: <archive.h>, <sqlite3.h>, <curl/curl.h>, ...
+  - Regex: '^<.*>$'
+    Priority: 3
+IncludeIsMainRegex: '$'
