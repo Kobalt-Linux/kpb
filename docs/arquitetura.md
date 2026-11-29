@@ -289,6 +289,9 @@ Contas criadas para o pacote continuam existindo (D15).
 O mínimo é **GCC 14 ou Clang 18**, por causa de `std::expected` e `std::print` (C++23, D7).
 Não há bibliotecas de formatação nem de utilidades além das listadas abaixo.
 
+O **CMake** mínimo é o **3.28**, necessário para desligar a varredura de módulos C++20
+(`CMAKE_CXX_SCAN_FOR_MODULES`), que o projeto não usa (D72).
+
 ### Bibliotecas de runtime (D40)
 
 | Biblioteca | Uso |

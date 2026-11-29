@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+find_package(Catch2 3 REQUIRED)
+include(Catch)
+
+add_executable(kpb_unit_tests
+    unit/core/number_parsing_test.cpp
+    unit/version/constraint_test.cpp
+    unit/version/name_rules_test.cpp
+    unit/version/pkgver_comparison_test.cpp
+    unit/version/pkgver_rules_test.cpp
+    unit/version/version_comparison_test.cpp
+    unit/version/version_test.cpp
+)
+
+target_link_libraries(kpb_unit_tests PRIVATE libkpb kpb_warnings Catch2::Catch2WithMain)
+
+catch_discover_tests(kpb_unit_tests)

@@ -25,4 +25,4 @@ IncludeCategories:
   # Third-party: <archive.h>, <sqlite3.h>, <curl/curl.h>, ...
   - Regex: '^<.*>$'
     Priority: 3
-IncludeIsMainRegex: '$'
+IncludeIsMainRegex: '(_test)?$'

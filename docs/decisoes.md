@@ -13,7 +13,7 @@
 | D7 | 2026-11-27 | Padrão **C++23** (`std::expected` para erros nas fronteiras). |
 | D8 | 2026-11-27 | Sistema de build **CMake**. |
 | D9 | 2026-11-27 | Divisão em biblioteca **`libkpb`** + executável fino **`kpb`**. |
-| D10 | 2026-11-27 | Banco local em **banco de dados desde o início**, não em arquivos texto, para escalar em instalações grandes. Motor ainda a escolher (Q4). |
+| D10 | 2026-11-27 | Banco local em **banco de dados desde o início**, não em arquivos texto, para escalar em instalações grandes. Motor definido na D11. |
 | D11 | 2026-11-27 | Motor do banco: **SQLite em modo WAL**, com `synchronous = FULL`. Foi escolhido por ser embutido, transacional e em domínio público, e é o caminho que RPM e Nix seguiram. ([spec](spec/banco-local.md)) |
 | D12 | 2026-11-27 | Leitura do banco sem root: WAL persistente (`SQLITE_FCNTL_PERSIST_WAL`) e arquivos do banco com modo `0644`. Ainda precisa ser validado num protótipo. |
 | D13 | 2026-11-27 | Extensão dos pacotes: **`.kpkg.tar.zst`**. |
@@ -71,6 +71,12 @@
 | D65 | 2026-11-28 | **Cabeçalho SPDX** em todo arquivo de código (`SPDX-License-Identifier: GPL-3.0-or-later`). ([convenções](convencoes.md)) |
 | D66 | 2026-11-28 | **Contribuições sob o DCO:** todo commit leva `Signed-off-by` (`git commit -s`), sempre de um humano. Não há CLA. |
 | D67 | 2026-11-29 | **Fase de arquitetura e especificação encerrada.** Começa a implementação do 1º marco (D5). Ficam em aberto Q12 (assinaturas, adiada até os repositórios) e a validação da D12 num protótipo. |
+| D68 | 2026-11-29 | **Separador contra ausência de separador** na comparação de `pkgver`: a versão com separador é maior (`1a < 1.a`), como no pacman. |
+| D69 | 2026-11-29 | **Nomes em restrições e `provides`:** nome de pacote ou nome virtual com a regra do `pkgname` (`[a-z0-9][a-z0-9._-]*`), ou `so:` seguido de um soname não vazio em `[A-Za-z0-9._+-]`. |
+| D70 | 2026-11-29 | **Exceção à regra de um arquivo por classe:** uma classe auxiliar privada, usada só pela implementação de um único arquivo, pode ficar no `.cpp`, num namespace anônimo (ex.: `SegmentReader`). |
+| D71 | 2026-11-29 | **Sem zeros à esquerda** no epoch e no `pkgrel`, para que cada versão tenha uma única grafia (`1.0-01` e `01:1.0-1` são inválidos). |
+| D72 | 2026-11-29 | **CMake mínimo 3.28**, necessário para desligar a varredura de módulos C++20 (`CMAKE_CXX_SCAN_FOR_MODULES`). |
+| D73 | 2026-11-29 | **Epoch `0` explícito é inválido** (`0:1.0-1`), inclusive em restrições. O epoch `0` só existe implícito, quando o epoch é omitido. Assim, cada versão tem uma única grafia. |
 
 ## Em aberto
 

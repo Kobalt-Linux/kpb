@@ -1,6 +1,6 @@
 # Convenções de código
 
-Status: **decidido** (D61, D62, D65, D66). As referências Dn apontam para [decisões](decisoes.md).
+Status: **decidido** (D61, D62, D65, D66, D70). As referências Dn apontam para [decisões](decisoes.md).
 Estas convenções complementam as regras do [AGENTS.md](../AGENTS.md).
 
 ## 1. Estrutura de diretórios
@@ -14,8 +14,8 @@ KPB/
 │   │   ├── version/           # um diretório por módulo da arquitetura
 │   │   │   ├── version.hpp
 │   │   │   ├── version.cpp
-│   │   │   ├── version_comparator.hpp
-│   │   │   └── version_comparator.cpp
+│   │   │   ├── version_comparison.hpp
+│   │   │   └── version_comparison.cpp
 │   │   ├── db/
 │   │   └── ...
 │   └── kpb/                   # CLI
@@ -38,9 +38,13 @@ KPB/
 ## 2. Arquivos
 
 - Uma classe por par `.hpp`/`.cpp`. O nome do arquivo é o da classe em `snake_case`:
-  `VersionComparator` fica em `version_comparator.hpp` e `version_comparator.cpp`.
+  `Version` fica em `version.hpp` e `version.cpp`, e `ConstraintOperator` em
+  `constraint_operator.hpp` e `constraint_operator.cpp`.
+- **Exceção (D70):** uma classe auxiliar privada, usada só pela implementação de um único
+  arquivo, pode ficar no próprio `.cpp`, dentro de um namespace anônimo. Exemplo: o
+  `SegmentReader` em `version/pkgver_comparison.cpp`.
 - Funções livres relacionadas ficam juntas num arquivo com o nome do tema
-  (ex.: `path_rules.hpp`).
+  (ex.: `version/pkgver_rules.hpp`).
 - Headers usam `#pragma once`.
 - Todo arquivo de código (C++, CMake, bash) começa com um cabeçalho SPDX (D65):
 
