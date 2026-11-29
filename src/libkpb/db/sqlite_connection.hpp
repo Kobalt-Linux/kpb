@@ -38,6 +38,12 @@ public:
     /// Writes a consistent copy of the database to `destination`, which must not exist.
     [[nodiscard]] core::Expected<void> copy_to(const std::filesystem::path& destination);
 
+    /// Row id of the last row inserted through this connection.
+    [[nodiscard]] std::int64_t last_insert_id() const noexcept;
+
+    /// Rows changed by the last INSERT, UPDATE or DELETE.
+    [[nodiscard]] std::int64_t changed_rows() const noexcept;
+
 private:
     friend class SqliteStatement;
 

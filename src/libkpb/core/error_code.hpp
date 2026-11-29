@@ -26,6 +26,9 @@ enum class ErrorCode : std::uint8_t {
     DatabaseOutdated,        ///< Read-only open needs a migration. Params: file, version found.
     DatabaseBackupFailed,    ///< Params: backup file, SQLite message.
     DatabaseMigrationFailed, ///< Params: file, SQLite message.
+    DatabaseInvalidValue, ///< A stored value is not one the schema allows. Params: column, value.
+    PackageNotFound,      ///< Params: package name.
+    TransactionNotFound,  ///< Params: transaction id.
 };
 
 } // namespace kpb::core

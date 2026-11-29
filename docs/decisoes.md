@@ -81,6 +81,7 @@
 | D76 | 2026-11-29 | **D12 validada.** O teste `the database can be read without write permission (D12)` abre o banco em WAL só para leitura, sem permissão de escrita nos arquivos nem no diretório. Ressalva: o teste usa o mesmo usuário com as permissões retiradas, o que reproduz um usuário comum lendo o banco de root sem ser literalmente outro usuário. Ele é pulado quando roda como root. |
 | D77 | 2026-11-29 | **Leitura só aceita a versão atual do esquema.** Um banco mais novo é recusado, porque pode ter dados que esta versão não entende. Um mais antigo também, porque precisa de uma migração, que só quem escreve pode fazer. |
 | D78 | 2026-11-29 | **`<root>/var/lib/kpb` é criado pela transação** quando não existe, com modo `0755` em cada nível criado, antes de pegar o lock. Isso permite o bootstrap numa raiz vazia. |
+| D79 | 2026-11-29 | **Definição de órfão:** pacote com `reason = dependency` que nenhum outro pacote instalado exige, nem pelo nome nem por um `provides` (inclusive `so:`). Só conta a dependência direta, como no `pacman -Qdt`, e restrições de versão são ignoradas. ([banco local](spec/banco-local.md)) |
 
 ## Em aberto
 

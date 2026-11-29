@@ -33,6 +33,11 @@ public:
     [[nodiscard]] core::Expected<void> checkpoint();
 
 private:
+    // Only the db module reaches the SQLite connection.
+    friend class PackageStore;
+    friend class SqlTransaction;
+    friend class TransactionLog;
+
     Database(SqliteConnection connection, std::int64_t schema_version) noexcept;
 
     SqliteConnection connection_;

@@ -160,6 +160,11 @@ CREATE TABLE transaction_hooks (
   UID de um nome mudar depois, o `verify` aponta a divergência.
 - **Exceções do administrador** (como `dpkg-statoverride`) ficam para depois do 1º marco (D57).
   Elas terão uma tabela própria, que `verify` e as atualizações vão respeitar.
+- **Órfão** (`kpb query --orphans`, D79) é um pacote instalado com `reason = dependency`
+  que nenhum outro pacote instalado exige, nem pelo nome nem por algo que ele fornece
+  (`provides`, inclusive `so:`). Só conta a dependência direta, como no `pacman -Qdt`:
+  um órfão exigido apenas por outro órfão não aparece. Restrições de versão não entram
+  nessa conta.
 - `makedepends` e `checkdepends` não vão para o banco local, porque não importam
   depois da instalação.
 

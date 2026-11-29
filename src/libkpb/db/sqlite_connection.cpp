@@ -108,13 +108,16 @@ core::Expected<void> SqliteConnection::copy_to(const std::filesystem::path& dest
     if (!statement) {
         return std::unexpected(statement.error());
     }
-    if (auto bound = statement->bind_text(1, destination.string()); !bound) {
-        return bound;
-    }
-    if (auto stepped = statement->step(); !stepped) {
-        return std::unexpected(stepped.error());
-    }
-    return {};
+    statement->bind_text(1, destination.string());
+    return statement->run();
+}
+
+std::int64_t SqliteConnection::last_insert_id() const noexcept {
+    return sqlite3_last_insert_rowid(handle_.get());
+}
+
+std::int64_t SqliteConnection::changed_rows() const noexcept {
+    return sqlite3_changes64(handle_.get());
 }
 
 std::string SqliteConnection::last_error_message() const {

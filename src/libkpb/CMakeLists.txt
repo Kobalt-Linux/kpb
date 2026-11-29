@@ -13,12 +13,17 @@ add_library(libkpb STATIC
     core/number_parsing.cpp
     db/database.cpp
     db/database_directory.cpp
+    db/column_codes.cpp
     db/database_paths.cpp
+    db/package_record_io.cpp
+    db/package_store.cpp
     db/schema.cpp
     db/schema_migration.cpp
     db/sqlite_connection.cpp
+    db/sql_transaction.cpp
     db/sqlite_statement.cpp
     db/transaction_lock.cpp
+    db/transaction_log.cpp
     fs/file_descriptor.cpp
     version/constraint.cpp
     version/constraint_operator.cpp

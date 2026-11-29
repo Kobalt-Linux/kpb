@@ -4,11 +4,14 @@ include(Catch)
 
 add_executable(kpb_unit_tests
     support/temporary_directory.cpp
+    support/test_database.cpp
     unit/core/number_parsing_test.cpp
     unit/db/database_directory_test.cpp
     unit/db/database_test.cpp
+    unit/db/package_store_test.cpp
     unit/db/schema_migration_test.cpp
     unit/db/transaction_lock_test.cpp
+    unit/db/transaction_log_test.cpp
     unit/version/constraint_test.cpp
     unit/version/name_rules_test.cpp
     unit/version/pkgver_comparison_test.cpp
