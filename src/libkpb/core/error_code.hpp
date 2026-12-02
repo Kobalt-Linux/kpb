@@ -20,6 +20,16 @@ enum class ErrorCode : std::uint8_t {
     FileReadFailed,  ///< Params: path, errno.
     FileWriteFailed, ///< Params: path, errno.
 
+    // accounts module (D15, D31, D96-D98)
+    SysusersInvalidLine,  ///< Params: file, line.
+    SysusersInvalidField, ///< Params: file, line, field.
+    LoginDefsInvalid,     ///< Params: key, value.
+    AccountsLockTimeout,  ///< Params: lock file.
+    AccountsIdConflict,   ///< A fixed ID belongs to another account. Params: name, id.
+    AccountsUnknownGroup, ///< Params: user, group.
+    AccountsUnknownUser,  ///< An m line names a user that does not exist. Params: user, group.
+    AccountsIdsExhausted, ///< No free ID in the system range. Params: name.
+
     // process module
     ProcessStartFailed, ///< Params: program, errno.
     ProcessFailed,      ///< Exited with a non-zero status. Params: program, exit status.

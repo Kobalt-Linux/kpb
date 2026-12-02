@@ -39,16 +39,6 @@ std::string_view parent_of(std::string_view path) noexcept {
     return last_slash == std::string_view::npos ? std::string_view{} : path.substr(0, last_slash);
 }
 
-bool is_valid_account_name(std::string_view name) noexcept {
-    if (name.empty() || (!is_lowercase_letter(name.front()) && name.front() != '_')) {
-        return false;
-    }
-    return std::ranges::all_of(name, [](char character) {
-        return is_lowercase_letter(character) || core::is_ascii_digit(character) ||
-               character == '_' || character == '-';
-    });
-}
-
 bool is_valid_arch(std::string_view arch) noexcept {
     return !arch.empty() && std::ranges::all_of(arch, [](char character) {
         return is_lowercase_letter(character) || core::is_ascii_digit(character) ||

@@ -96,6 +96,7 @@ core::Expected<PostProcessingResult> post_process(const PostProcessingRequest& r
         }
         result.library_provides = std::move(libraries->provides);
         result.library_depends = std::move(libraries->depends);
+        append(result.warnings, std::move(libraries->warnings));
     }
 
     auto references =

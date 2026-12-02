@@ -213,6 +213,31 @@ u postgres - "PostgreSQL" /var/lib/postgres
 O KPB tem uma implementação própria desse formato e não depende do systemd. No 1º marco,
 ela cobre as linhas `u`, `g` e `m`, com UID/GID automático (`-`) ou fixo.
 
+Regras do formato (D96):
+
+- **IDs aceitos:** `-` (automático), `N` (fixo) e, só em `u`, `N:grupo`, com o grupo primário
+  pelo nome ou pelo número. Um caminho de arquivo no lugar do ID é erro.
+- **Grupo de um `u`:** sem grupo declarado, o `u` cria também o grupo de mesmo nome, se ele
+  não existir. Com UID e GID automáticos, os dois recebem o **mesmo número**: o maior livre
+  nas duas listas. Sem número comum livre, cada um é alocado separadamente.
+- **Valores de `-`:** home `/`, shell `/usr/bin/nologin` e GECOS vazio.
+- **Outros tipos de linha** (como `r` ou `u!`) são ignorados com aviso, porque arquivos do
+  upstream costumam tê-los.
+
+Contas existentes (D97):
+
+- Uma conta com o mesmo nome **fica como está**, mesmo que o ID declarado seja outro.
+- Um ID fixo já usado **por outra conta** é erro e aborta a transação.
+
+Arquivos de contas (D98):
+
+- Numa raiz vazia, o KPB cria `/etc` com modo `0755`, `passwd` e `group` com `0644`, e
+  `shadow` e `gshadow` com `0600`. Arquivos existentes mantêm modo e dono.
+- Cada arquivo é gravado de forma atômica: temporário, `fsync` e `rename`.
+- A linha do `shadow` é `nome:!*:::::::`: conta bloqueada e sem data de troca de senha, para
+  não depender do relógio.
+- O lock `.pwd.lock` espera até 15 segundos, como o `lckpwdf(3)`.
+
 - Usuários são criados antes da extração, em `<root>/etc/passwd`, `<root>/etc/group`,
   `<root>/etc/shadow` e, se existir, `<root>/etc/gshadow` (D53). A conta fica bloqueada e o
   shell é `/usr/bin/nologin`, a menos que o `sysusers.d` diga outra coisa.

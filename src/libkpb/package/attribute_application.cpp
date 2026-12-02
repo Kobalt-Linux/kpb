@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/account_name.hpp"
 #include "fs/extended_attributes.hpp"
 #include "package/capability_xattr.hpp"
 #include "package/field_rules.hpp"
@@ -32,10 +33,10 @@ std::unexpected<core::Error> undeclared(std::string_view path, std::string_view 
 
 /// Checks one attrs entry against the entry it applies to.
 core::Expected<void> validate(const PathAttributes& attributes, const ManifestEntry& entry) {
-    if (attributes.owner && !is_valid_account_name(*attributes.owner)) {
+    if (attributes.owner && !core::is_valid_account_name(*attributes.owner)) {
         return invalid(attributes.path, "owner");
     }
-    if (attributes.group && !is_valid_account_name(*attributes.group)) {
+    if (attributes.group && !core::is_valid_account_name(*attributes.group)) {
         return invalid(attributes.path, "group");
     }
     if (attributes.mode && (*attributes.mode > max_mode || entry.type == EntryType::Symlink)) {
@@ -64,7 +65,7 @@ core::Expected<AttributesByPath> index_attributes(std::span<const PathAttributes
                 core::Error(core::ErrorCode::PackageAttributesPathMissing, {item.path}));
         }
         if (!indexed.emplace(item.path, &item).second) {
-            return invalid(item.path, "path"); // listed twice
+            return invalid(item.path, "path"); // listed twice (D93)
         }
         if (auto valid = validate(item, *entry->second); !valid) {
             return std::unexpected(valid.error());

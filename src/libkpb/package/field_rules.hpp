@@ -14,9 +14,6 @@ namespace kpb::package {
 /// The parent directory of a package path, or an empty view for a top-level entry.
 [[nodiscard]] std::string_view parent_of(std::string_view path) noexcept;
 
-/// A user or group name, with the sysusers.d rule [a-z_][a-z0-9_-]* (D82).
-[[nodiscard]] bool is_valid_account_name(std::string_view name) noexcept;
-
 /// An architecture, [a-z0-9_]+ (D81).
 [[nodiscard]] bool is_valid_arch(std::string_view arch) noexcept;
 

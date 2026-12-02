@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/expected.hpp"
+#include "core/warning.hpp"
 #include "package/manifest_entry.hpp"
 
 namespace kpb::package {
@@ -20,6 +21,8 @@ struct LibraryDependencies {
     /// sorted and unique. Whether an installed package provides them is checked
     /// by the build, which has the database.
     std::vector<std::string> depends;
+    /// FixedPathLibrary for each NEEDED that is a path rather than a soname (D92).
+    std::vector<core::Warning> warnings;
 };
 
 /// Reads every regular file of the manifest that is ELF.

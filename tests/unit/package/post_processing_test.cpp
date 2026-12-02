@@ -275,11 +275,30 @@ TEST_CASE("a real executable is stripped", "[package]") {
     std::filesystem::copy_file("/proc/self/exe", area.root / "usr" / "bin" / "copy");
     const auto size_before = std::filesystem::file_size(area.root / "usr" / "bin" / "copy");
 
-    // Autodeps stays off: a binary built elsewhere (on NixOS, for instance) may
-    // name its libraries by absolute path, which is a separate question.
-    PackageOptions options;
-    options.autodeps = false;
-    const auto result = run(area, {}, {}, false, options);
+    // Every step runs, autodeps included: a binary built on NixOS may name some
+    // libraries by path, which only produces warnings (D92).
+    const auto result = run(area, {}, {}, false, PackageOptions{});
     REQUIRE(result);
     CHECK(entry_named(*result, "usr/bin/copy").size <= size_before);
+}
+
+TEST_CASE("a NEEDED that is a path is left out with a warning (D92)", "[package]") {
+    const BuildArea area;
+    area.write("usr/bin/foo",
+               kpb::tests::build_elf(kpb::tests::pie_executable({"libc.so.6", "/opt/lib/libx.so"})),
+               0755);
+    const auto result = run(area);
+    REQUIRE(result);
+    CHECK(result->library_depends == std::vector<std::string>{"so:libc.so.6"});
+    REQUIRE(result->warnings.size() == 1);
+    CHECK(result->warnings.front().code() == WarningCode::FixedPathLibrary);
+    CHECK(result->warnings.front().params() ==
+          std::vector<std::string>{"usr/bin/foo", "/opt/lib/libx.so"});
+}
+
+TEST_CASE("a soname outside the name rules stops the build (D95)", "[package]") {
+    const BuildArea area;
+    area.write("usr/lib/libodd.so",
+               kpb::tests::build_elf(kpb::tests::shared_library("lib odd.so", {})));
+    CHECK(error_of(run(area)) == ErrorCode::PackageInvalidSoname);
 }

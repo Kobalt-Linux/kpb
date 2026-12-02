@@ -27,18 +27,6 @@ TEST_CASE("the parent of a package path", "[package]") {
     CHECK(parent_of("usr").empty());
 }
 
-TEST_CASE("account names follow the sysusers.d rule", "[package]") {
-    CHECK(is_valid_account_name("root"));
-    CHECK(is_valid_account_name("kpb-user"));
-    CHECK(is_valid_account_name("_apt"));
-    CHECK(is_valid_account_name("user1"));
-    CHECK_FALSE(is_valid_account_name(""));
-    CHECK_FALSE(is_valid_account_name("1user"));
-    CHECK_FALSE(is_valid_account_name("Root"));
-    CHECK_FALSE(is_valid_account_name("-user"));
-    CHECK_FALSE(is_valid_account_name("us er"));
-}
-
 TEST_CASE("architectures and licenses", "[package]") {
     CHECK(is_valid_arch("x86_64"));
     CHECK(is_valid_arch("any"));

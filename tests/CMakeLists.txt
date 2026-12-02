@@ -8,11 +8,17 @@ add_executable(kpb_unit_tests
     support/temporary_directory.cpp
     support/test_archive.cpp
     support/test_database.cpp
+    unit/accounts/account_files_test.cpp
+    unit/accounts/account_setup_test.cpp
+    unit/accounts/sysusers_application_test.cpp
+    unit/accounts/sysusers_parser_test.cpp
+    unit/core/account_name_test.cpp
     unit/core/hex_test.cpp
     unit/core/number_parsing_test.cpp
     unit/core/text_lines_test.cpp
     unit/core/utf8_test.cpp
     unit/crypto/sha256_hasher_test.cpp
+    unit/fs/atomic_write_test.cpp
     unit/fs/extended_attributes_test.cpp
     unit/db/database_directory_test.cpp
     unit/db/database_test.cpp

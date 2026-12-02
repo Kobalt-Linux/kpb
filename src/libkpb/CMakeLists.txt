@@ -15,6 +15,13 @@ else()
 endif()
 
 add_library(libkpb STATIC
+    accounts/account_files.cpp
+    accounts/account_files_lock.cpp
+    accounts/account_setup.cpp
+    accounts/system_id_ranges.cpp
+    accounts/sysusers_application.cpp
+    accounts/sysusers_parser.cpp
+    core/account_name.cpp
     core/error.cpp
     core/hex.cpp
     core/number_parsing.cpp
@@ -35,6 +42,7 @@ add_library(libkpb STATIC
     db/sqlite_statement.cpp
     db/transaction_lock.cpp
     db/transaction_log.cpp
+    fs/atomic_write.cpp
     fs/extended_attributes.cpp
     fs/file_descriptor.cpp
     fs/file_reader.cpp

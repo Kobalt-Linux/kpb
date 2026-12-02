@@ -94,6 +94,13 @@
 | D89 | 2026-12-01 | **Opções do `strip`**, as do makepkg: `--strip-all` em executáveis, `--strip-unneeded` em bibliotecas compartilhadas e `--strip-debug` em bibliotecas estáticas. |
 | D90 | 2026-12-01 | **`!staticlibs` só remove `libfoo.a` quando existe `libfoo.so`** no mesmo diretório, como no makepkg. Bibliotecas que só existem na versão estática são mantidas. |
 | D91 | 2026-12-01 | **Avisos como `core::Warning`**, com código e parâmetros como o `core::Error`. A operação devolve os avisos junto com o resultado, e o frontend os traduz e mostra. ([convenções](convencoes.md)) |
+| D92 | 2026-12-02 | **`NEEDED` com `/`** (caminho fixo, em vez de soname) fica fora da geração dos `so:` e gera aviso. O build segue. |
+| D93 | 2026-12-02 | **Um caminho só pode aparecer uma vez em `attrs`.** Repetir é erro de build, em vez de combinar as entradas. |
+| D94 | 2026-12-02 | **ELF relocável não passa pelo `strip`**: arquivos objeto (`.o`) e módulos do kernel (`.ko`), que a D89 não cobre e que um `strip` pode estragar (ex.: módulo assinado). |
+| D95 | 2026-12-02 | **Soname fora da regra de nomes (D69) é erro de build**, em vez de a dependência ser descartada em silêncio. |
+| D96 | 2026-12-02 | **Formato `sysusers.d`:** IDs `-`, `N` e, em `u`, `N:grupo`; um `u` sem grupo cria o de mesmo nome, com o mesmo número quando os dois são automáticos; `-` vale home `/`, shell `/usr/bin/nologin` e GECOS vazio; outros tipos de linha são ignorados com aviso. |
+| D97 | 2026-12-02 | **Contas existentes:** a de mesmo nome fica como está; um ID fixo já usado por outra conta é erro. |
+| D98 | 2026-12-02 | **Arquivos de contas:** numa raiz vazia, `/etc` `0755`, `passwd`/`group` `0644`, `shadow`/`gshadow` `0600`; existentes mantêm modo e dono; gravação atômica; `shadow` com `nome:!*:::::::`; lock `.pwd.lock` com espera de até 15 segundos. |
 
 ## Em aberto
 

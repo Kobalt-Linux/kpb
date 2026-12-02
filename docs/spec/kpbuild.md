@@ -125,7 +125,7 @@ attrs=(
 ```
 
 - Cada item é um caminho (relativo, sem `/` inicial) seguido de pares `chave=valor`
-  separados por espaço.
+  separados por espaço. Um mesmo caminho só pode aparecer uma vez (D93).
 - As chaves do 1º marco são `owner`, `group`, `mode` (octal) e `caps` (notação do
   `cap_from_text(3)`). Uma chave desconhecida é erro, para que um erro de digitação não
   passe despercebido. Chaves novas (xattrs, rótulos de segurança) entram em versões
@@ -150,7 +150,8 @@ cada binário privilegiado da distribuição fica visível numa linha de receita
 
 - `strip` de binários ELF (salvo com `!strip`), com as opções do makepkg (D89): `--strip-all`
   em executáveis, `--strip-unneeded` em bibliotecas compartilhadas e `--strip-debug` em
-  bibliotecas estáticas (`.a`). As opções poderão vir do `build.conf` no futuro.
+  bibliotecas estáticas (`.a`). Arquivos objeto e módulos do kernel (ELF relocável, como
+  `.o` e `.ko`) não passam pelo `strip` (D94). As opções poderão vir do `build.conf` no futuro.
 - Remoção de `usr/share/doc` e `usr/share/info` com `!docs`. Com `!staticlibs`, um `libfoo.a`
   só é removido quando existe um `libfoo.so` no mesmo diretório, como no makepkg: bibliotecas
   que só existem na versão estática são mantidas (D90).
@@ -162,6 +163,8 @@ cada binário privilegiado da distribuição fica visível numa linha de receita
   Cada `NEEDED` que não é satisfeito pelo próprio pacote vira `depend = so:<soname>`.
   Um `NEEDED` que nenhum pacote instalado no sistema de build fornece gera aviso. As
   entradas geradas vão para o `.KPKGINFO` junto com as declaradas na receita.
+  Um `NEEDED` com `/` (caminho fixo, em vez de soname) fica fora da geração e gera aviso
+  (D92). Um soname com caracteres fora da regra de nomes (D69) é erro de build (D95).
   `!autodeps` desliga a geração (ex.: firmware, binários pré-compilados com bibliotecas embutidas).
 - **Nós de dispositivo, FIFOs e sockets** no `$pkgdir` são erro de build (D25).
 - **Xattrs, ACLs e rótulos de segurança** que não foram declarados em `attrs` são descartados,

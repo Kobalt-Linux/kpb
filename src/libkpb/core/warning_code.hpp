@@ -12,6 +12,10 @@ enum class WarningCode : std::uint8_t {
     HardlinkConverted,          ///< D24. Params: path, the path it now points to.
     ExtendedAttributeDiscarded, ///< D26. Params: path, attribute name.
     BuildDirectoryReference,    ///< A file embeds the <builddir> path. Params: path.
+    FixedPathLibrary,           ///< A NEEDED with "/", left out of so: (D92). Params: path, needed.
+
+    // accounts module
+    SysusersUnsupportedLine, ///< A line type outside u, g and m (D96). Params: file, line, type.
 };
 
 } // namespace kpb::core

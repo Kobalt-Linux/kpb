@@ -6,6 +6,7 @@
 #include <set>
 #include <string>
 
+#include "core/account_name.hpp"
 #include "core/hex.hpp"
 #include "core/number_parsing.hpp"
 #include "core/text_lines.hpp"
@@ -162,12 +163,12 @@ core::Expected<ManifestEntry> read_entry(std::string_view line_text, std::size_t
     }
     entry.mode = *mode;
 
-    if (!is_valid_account_name((*fields)[OwnerField])) {
+    if (!core::is_valid_account_name((*fields)[OwnerField])) {
         return invalid_field(line, OwnerField);
     }
     entry.owner = std::string((*fields)[OwnerField]);
 
-    if (!is_valid_account_name((*fields)[GroupField])) {
+    if (!core::is_valid_account_name((*fields)[GroupField])) {
         return invalid_field(line, GroupField);
     }
     entry.group = std::string((*fields)[GroupField]);

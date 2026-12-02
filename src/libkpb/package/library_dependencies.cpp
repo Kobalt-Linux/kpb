@@ -11,7 +11,8 @@ namespace kpb::package {
 
 namespace {
 
-/// "so:<soname>", if the soname can be written that way (D69).
+/// "so:<soname>", if the soname can be written that way (D69); otherwise the
+/// build fails rather than losing the dependency silently (D95).
 core::Expected<std::string> library_name(const std::string& path, const std::string& soname) {
     std::string name = std::string(version::shared_object_prefix) + soname;
     if (!version::is_valid_relation_name(name)) {
@@ -48,6 +49,12 @@ collect_library_dependencies(const std::filesystem::path& root,
             provided.insert(std::move(*name));
         }
         for (const std::string& soname : (*elf)->needed) {
+            // A path is loaded as it is, never looked up by soname (D92).
+            if (soname.find('/') != std::string::npos) {
+                result.warnings.emplace_back(core::WarningCode::FixedPathLibrary,
+                                             std::vector<std::string>{entry.path, soname});
+                continue;
+            }
             auto name = library_name(entry.path, soname);
             if (!name) {
                 return std::unexpected(name.error());
