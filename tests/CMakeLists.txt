@@ -4,6 +4,7 @@ find_package(LibArchive REQUIRED) # used by tests/support to craft archives
 include(Catch)
 
 add_executable(kpb_unit_tests
+    support/elf_builder.cpp
     support/temporary_directory.cpp
     support/test_archive.cpp
     support/test_database.cpp
@@ -12,6 +13,7 @@ add_executable(kpb_unit_tests
     unit/core/text_lines_test.cpp
     unit/core/utf8_test.cpp
     unit/crypto/sha256_hasher_test.cpp
+    unit/fs/extended_attributes_test.cpp
     unit/db/database_directory_test.cpp
     unit/db/database_test.cpp
     unit/db/package_store_test.cpp
@@ -19,12 +21,15 @@ add_executable(kpb_unit_tests
     unit/db/transaction_lock_test.cpp
     unit/db/transaction_log_test.cpp
     unit/package/capability_xattr_test.cpp
+    unit/package/elf_reader_test.cpp
     unit/package/field_rules_test.cpp
     unit/package/manifest_test.cpp
     unit/package/package_file_test.cpp
     unit/package/package_info_test.cpp
     unit/package/package_root_scanner_test.cpp
     unit/package/package_writer_test.cpp
+    unit/package/post_processing_test.cpp
+    unit/process/command_test.cpp
     unit/version/constraint_test.cpp
     unit/version/name_rules_test.cpp
     unit/version/pkgver_comparison_test.cpp

@@ -1,6 +1,6 @@
 # Convenções de código
 
-Status: **decidido** (D61, D62, D65, D66, D70). As referências Dn apontam para [decisões](decisoes.md).
+Status: **decidido** (D61, D62, D65, D66, D70, D91). As referências Dn apontam para [decisões](decisoes.md).
 Estas convenções complementam as regras do [AGENTS.md](../AGENTS.md).
 
 ## 1. Estrutura de diretórios
@@ -79,6 +79,9 @@ Todos os identificadores são em inglês (D58).
 - **Só a CLI fala com o terminal.** A `libkpb` nunca imprime nada. Ela informa progresso,
   avisos e pedidos de confirmação por uma interface de eventos, e o frontend decide como
   mostrar.
+- **Avisos** (D91): um aviso é um `core::Warning`, com o mesmo formato do `core::Error`
+  (código e parâmetros, sem texto). Uma operação que pode gerar avisos os devolve junto com
+  o resultado, e o frontend os traduz e mostra.
 - **Tradução na borda.** Um `Error` carrega um código e parâmetros, não um texto pronto.
   Quem exibe a mensagem traduz, pela camada `kpb::i18n` (D58, D59).
 - **Bibliotecas C encapsuladas.** libarchive, SQLite, libcurl, OpenSSL e libcap só

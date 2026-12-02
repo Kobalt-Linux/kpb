@@ -16,8 +16,14 @@ enum class ErrorCode : std::uint8_t {
     InvalidConstraint,
 
     // fs module
-    FileOpenFailed, ///< Params: path, errno.
-    FileReadFailed, ///< Params: path, errno.
+    FileOpenFailed,  ///< Params: path, errno.
+    FileReadFailed,  ///< Params: path, errno.
+    FileWriteFailed, ///< Params: path, errno.
+
+    // process module
+    ProcessStartFailed, ///< Params: program, errno.
+    ProcessFailed,      ///< Exited with a non-zero status. Params: program, exit status.
+    ProcessKilled,      ///< Ended by a signal. Params: program, signal number.
 
     // db module
     DirectoryCreationFailed, ///< Params: directory, errno.
@@ -69,6 +75,15 @@ enum class ErrorCode : std::uint8_t {
     PackageInvalidContents,   ///< Metadata or manifest given to the writer is invalid.
     PackageWriteFailed,       ///< Params: file, libarchive message or errno.
     InvalidCapabilities,      ///< Not in cap_from_text(3) notation. Params: text.
+
+    // package module: post-processing (docs/spec/kpbuild.md)
+    PackageForbiddenPath,                ///< Inside a forbidden directory (D88). Params: path.
+    PackageUndeclaredPrivilege,          ///< D16. Params: path, "setuid", "setgid" or "caps".
+    PackageAttributesPathMissing,        ///< An attrs path not in $pkgdir. Params: path.
+    PackageInvalidAttributes,            ///< Params: path, key.
+    PackageInvalidBackup,                ///< Missing or not a regular file (D50). Params: path.
+    PackageElfInArchitectureIndependent, ///< ELF in an "any" package (D50). Params: path.
+    PackageInvalidSoname, ///< Not expressible as so:<soname> (D69). Params: path, soname.
 };
 
 } // namespace kpb::core

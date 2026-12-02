@@ -148,8 +148,12 @@ cada binário privilegiado da distribuição fica visível numa linha de receita
 
 ## Pós-processamento (feito pelo KPB depois de `package()`)
 
-- `strip` de binários ELF (salvo com `!strip`).
-- Remoção de `usr/share/doc` e `usr/share/info` com `!docs`; remoção de `*.a` com `!staticlibs`.
+- `strip` de binários ELF (salvo com `!strip`), com as opções do makepkg (D89): `--strip-all`
+  em executáveis, `--strip-unneeded` em bibliotecas compartilhadas e `--strip-debug` em
+  bibliotecas estáticas (`.a`). As opções poderão vir do `build.conf` no futuro.
+- Remoção de `usr/share/doc` e `usr/share/info` com `!docs`. Com `!staticlibs`, um `libfoo.a`
+  só é removido quando existe um `libfoo.so` no mesmo diretório, como no makepkg: bibliotecas
+  que só existem na versão estática são mantidas (D90).
 - Páginas de manual **não** são comprimidas; o zstd do pacote já cuida do tamanho (D22).
 - **Hardlinks** são convertidos em symlinks relativos para o primeiro caminho do
   grupo, em ordem alfabética, com aviso no log (D24).
@@ -162,8 +166,10 @@ cada binário privilegiado da distribuição fica visível numa linha de receita
 - **Nós de dispositivo, FIFOs e sockets** no `$pkgdir` são erro de build (D25).
 - **Xattrs, ACLs e rótulos de segurança** que não foram declarados em `attrs` são descartados,
   com aviso no log (D26). Os de `attrs` (hoje só `caps`) são aplicados pelo empacotador.
-- **Caminhos proibidos** (erro): `usr/local`, `tmp`, `var/tmp`, `run`, `var/run` (criados em
-  tempo de execução ou reservados ao administrador, D47) e `home`.
+- **Caminhos proibidos** (erro, D88): qualquer entrada **dentro** de `usr/local`, `tmp`,
+  `var/tmp`, `run`, `var/run` ou `home` (criados em tempo de execução ou reservados ao
+  administrador, D47). O próprio diretório pode estar no pacote, porque o `kobalt-filesystem`
+  precisa criá-los (ex.: `attrs=('tmp mode=1777')`).
 - **Referências ao `<builddir>`** embutidas em arquivos do pacote geram aviso.
 - **Caminhos ou alvos de symlink** que não são UTF-8 válido ou que contêm caracteres de controle são erro (D53).
 

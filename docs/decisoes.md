@@ -90,6 +90,10 @@
 | D85 | 2026-11-30 | **Tamanho máximo dos metadados:** `.KPKGINFO` e `.INSTALL` até 1 MiB, `.FILES` até 64 MiB, para que um pacote malicioso não esgote a memória antes das verificações. |
 | D86 | 2026-12-01 | **OpenSSL 3 é a versão mínima**, como a D63 já pressupõe ao analisar a licença (Apache-2.0). Para a libarchive não há versão mínima fixada. |
 | D87 | 2026-12-01 | **Só o descompressor zstd é ativado** na leitura de pacotes. Um pacote com outra compressão falha já na abertura, e nenhum outro descompressor roda sobre dados não confiáveis. |
+| D88 | 2026-12-01 | **Caminhos proibidos valem para o conteúdo:** é erro qualquer entrada dentro de `usr/local`, `tmp`, `var/tmp`, `run`, `var/run` ou `home`, mas o próprio diretório pode estar no pacote, porque o `kobalt-filesystem` precisa criá-los. |
+| D89 | 2026-12-01 | **Opções do `strip`**, as do makepkg: `--strip-all` em executáveis, `--strip-unneeded` em bibliotecas compartilhadas e `--strip-debug` em bibliotecas estáticas. |
+| D90 | 2026-12-01 | **`!staticlibs` só remove `libfoo.a` quando existe `libfoo.so`** no mesmo diretório, como no makepkg. Bibliotecas que só existem na versão estática são mantidas. |
+| D91 | 2026-12-01 | **Avisos como `core::Warning`**, com código e parâmetros como o `core::Error`. A operação devolve os avisos junto com o resultado, e o frontend os traduz e mostra. ([convenções](convencoes.md)) |
 
 ## Em aberto
 

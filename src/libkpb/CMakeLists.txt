@@ -20,6 +20,7 @@ add_library(libkpb STATIC
     core/number_parsing.cpp
     core/text_lines.cpp
     core/utf8.cpp
+    core/warning.cpp
     crypto/sha256_hasher.cpp
     db/database.cpp
     db/database_directory.cpp
@@ -34,19 +35,30 @@ add_library(libkpb STATIC
     db/sqlite_statement.cpp
     db/transaction_lock.cpp
     db/transaction_log.cpp
+    fs/extended_attributes.cpp
     fs/file_descriptor.cpp
     fs/file_reader.cpp
     package/archive_reader.cpp
     package/archive_writer.cpp
+    package/attribute_application.cpp
+    package/binary_stripping.cpp
+    package/build_directory_references.cpp
     package/capability_xattr.cpp
+    package/content_removal.cpp
+    package/elf_reader.cpp
     package/field_rules.cpp
+    package/hardlink_conversion.cpp
+    package/library_dependencies.cpp
     package/manifest_parser.cpp
     package/manifest_writer.cpp
+    package/package_checks.cpp
     package/package_file.cpp
     package/package_info_parser.cpp
     package/package_info_writer.cpp
     package/package_root_scanner.cpp
     package/package_writer.cpp
+    package/post_processing.cpp
+    process/command.cpp
     version/constraint.cpp
     version/constraint_operator.cpp
     version/name_rules.cpp
