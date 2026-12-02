@@ -18,10 +18,13 @@ add_executable(kpb_unit_tests
     unit/db/schema_migration_test.cpp
     unit/db/transaction_lock_test.cpp
     unit/db/transaction_log_test.cpp
+    unit/package/capability_xattr_test.cpp
     unit/package/field_rules_test.cpp
     unit/package/manifest_test.cpp
     unit/package/package_file_test.cpp
     unit/package/package_info_test.cpp
+    unit/package/package_root_scanner_test.cpp
+    unit/package/package_writer_test.cpp
     unit/version/constraint_test.cpp
     unit/version/name_rules_test.cpp
     unit/version/pkgver_comparison_test.cpp

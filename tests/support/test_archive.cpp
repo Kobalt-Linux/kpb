@@ -157,3 +157,61 @@ std::vector<TestEntry> valid_package_entries(std::span<const TestEntry> payload)
 }
 
 } // namespace kpb::tests
+
+namespace kpb::tests {
+
+namespace {
+
+struct ReadArchiveFreer {
+    void operator()(archive* handle) const noexcept { archive_read_free(handle); }
+};
+
+/// Calls `visit` with the entry named `path` and returns what it returns.
+template <typename Result, typename Visitor>
+std::optional<Result> visit_entry(const std::filesystem::path& file, const std::string& path,
+                                  Visitor visit) {
+    const std::unique_ptr<archive, ReadArchiveFreer> handle(archive_read_new());
+    archive_read_support_filter_all(handle.get());
+    archive_read_support_format_all(handle.get());
+    if (archive_read_open_filename(handle.get(), file.c_str(), 10240) != ARCHIVE_OK) {
+        throw std::runtime_error(archive_error_string(handle.get()));
+    }
+    archive_entry* entry = nullptr;
+    while (archive_read_next_header(handle.get(), &entry) == ARCHIVE_OK) {
+        if (path == archive_entry_pathname(entry)) {
+            return visit(entry);
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+std::optional<std::int64_t> archive_mtime_of(const std::filesystem::path& file,
+                                             const std::string& path) {
+    return visit_entry<std::int64_t>(file, path, [](archive_entry* entry) {
+        return static_cast<std::int64_t>(archive_entry_mtime(entry));
+    });
+}
+
+std::optional<std::vector<std::uint8_t>> archive_xattr_of(const std::filesystem::path& file,
+                                                          const std::string& path,
+                                                          const std::string& name) {
+    const auto found = visit_entry<std::optional<std::vector<std::uint8_t>>>(
+        file, path, [&name](archive_entry* entry) -> std::optional<std::vector<std::uint8_t>> {
+            archive_entry_xattr_reset(entry);
+            const char* xattr_name = nullptr;
+            const void* value = nullptr;
+            std::size_t size = 0;
+            while (archive_entry_xattr_next(entry, &xattr_name, &value, &size) == ARCHIVE_OK) {
+                if (name == xattr_name) {
+                    const auto* bytes = static_cast<const std::uint8_t*>(value);
+                    return std::vector<std::uint8_t>(bytes, bytes + size);
+                }
+            }
+            return std::nullopt;
+        });
+    return found ? *found : std::nullopt;
+}
+
+} // namespace kpb::tests

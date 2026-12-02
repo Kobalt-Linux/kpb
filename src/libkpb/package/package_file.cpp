@@ -9,21 +9,12 @@
 
 #include "crypto/sha256_hasher.hpp"
 #include "package/manifest_parser.hpp"
+#include "package/metadata_limits.hpp"
 #include "package/package_info_parser.hpp"
 
 namespace kpb::package {
 
 namespace {
-
-constexpr std::string_view info_entry_name = ".KPKGINFO";
-constexpr std::string_view manifest_entry_name = ".FILES";
-constexpr std::string_view install_entry_name = ".INSTALL";
-
-// Largest metadata entries accepted, read whole into memory (D85).
-constexpr std::uint64_t mebibyte = std::uint64_t{1024} * 1024;
-constexpr std::uint64_t max_info_size = 1 * mebibyte;
-constexpr std::uint64_t max_install_size = 1 * mebibyte;
-constexpr std::uint64_t max_manifest_size = 64 * mebibyte;
 
 constexpr std::size_t copy_buffer_size = std::size_t{64} * 1024;
 

@@ -50,6 +50,8 @@ Regras de leitura do contêiner:
   barra final é erro.
 - **Tamanho máximo dos metadados** (D85): `.KPKGINFO` até 1 MiB, `.INSTALL` até 1 MiB e
   `.FILES` até 64 MiB. Acima disso, o pacote é recusado antes de qualquer outra leitura.
+- **Compressão** (D87): só o descompressor zstd é ativado. Um pacote com outra compressão
+  falha já na abertura, sem que nenhum outro descompressor rode sobre dados não confiáveis.
 
 ## `.KPKGINFO`
 

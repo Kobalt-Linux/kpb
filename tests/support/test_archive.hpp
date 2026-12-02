@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -42,5 +43,14 @@ void write_test_archive(const std::filesystem::path& file, std::span<const TestE
 
 /// A complete valid package: metadata first, then `payload` with a matching .FILES.
 [[nodiscard]] std::vector<TestEntry> valid_package_entries(std::span<const TestEntry> payload);
+
+/// The mtime stored for `path` in an archive, if the entry exists.
+[[nodiscard]] std::optional<std::int64_t> archive_mtime_of(const std::filesystem::path& file,
+                                                           const std::string& path);
+
+/// The value of extended attribute `name` stored for `path`, if any.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>>
+archive_xattr_of(const std::filesystem::path& file, const std::string& path,
+                 const std::string& name);
 
 } // namespace kpb::tests

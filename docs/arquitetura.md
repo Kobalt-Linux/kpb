@@ -301,7 +301,7 @@ O **CMake** mínimo é o **3.28**, necessário para desligar a varredura de mód
 | libcurl | downloads |
 | SQLite | banco local (D11) |
 | libcap | converter capabilities de texto para o xattr `security.capability` (D15) |
-| OpenSSL libcrypto | SHA-256 para verificar fontes e arquivos (D21) |
+| OpenSSL libcrypto ≥ 3 | SHA-256 para verificar fontes e arquivos (D21, D86) |
 
 A lista é fechada. Os parsers de linha de comando, INI (hooks), configuração e
 `sysusers.d` são escritos no próprio KPB. Uma dependência nova exige decisão registrada.

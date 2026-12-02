@@ -3,6 +3,10 @@ find_package(LibArchive REQUIRED)
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
 find_package(SQLite3 REQUIRED)
 
+# libcap ships no CMake package; find its header and library directly.
+find_path(LIBCAP_INCLUDE_DIR sys/capability.h REQUIRED)
+find_library(LIBCAP_LIBRARY cap REQUIRED)
+
 # CMake 4 renamed the imported target; 3.28 (D72) only knows the old name.
 if(TARGET SQLite3::SQLite3)
     set(KPB_SQLITE_TARGET SQLite3::SQLite3)
@@ -31,13 +35,18 @@ add_library(libkpb STATIC
     db/transaction_lock.cpp
     db/transaction_log.cpp
     fs/file_descriptor.cpp
+    fs/file_reader.cpp
     package/archive_reader.cpp
+    package/archive_writer.cpp
+    package/capability_xattr.cpp
     package/field_rules.cpp
     package/manifest_parser.cpp
     package/manifest_writer.cpp
     package/package_file.cpp
     package/package_info_parser.cpp
     package/package_info_writer.cpp
+    package/package_root_scanner.cpp
+    package/package_writer.cpp
     version/constraint.cpp
     version/constraint_operator.cpp
     version/name_rules.cpp
@@ -51,6 +60,7 @@ set_target_properties(libkpb PROPERTIES OUTPUT_NAME kpb)
 
 # Headers live next to their sources; includes are written as "module/file.hpp".
 target_include_directories(libkpb PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(libkpb PRIVATE "${LIBCAP_INCLUDE_DIR}")
 
 target_link_libraries(libkpb
     PRIVATE
@@ -58,4 +68,5 @@ target_link_libraries(libkpb
         ${KPB_SQLITE_TARGET}
         LibArchive::LibArchive
         OpenSSL::Crypto
+        ${LIBCAP_LIBRARY}
 )

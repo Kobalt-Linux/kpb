@@ -15,6 +15,10 @@ enum class ErrorCode : std::uint8_t {
     MissingPkgrel,
     InvalidConstraint,
 
+    // fs module
+    FileOpenFailed, ///< Params: path, errno.
+    FileReadFailed, ///< Params: path, errno.
+
     // db module
     DirectoryCreationFailed, ///< Params: directory, errno.
     LockBusy,                ///< Another transaction holds the lock. Params: lock file.
@@ -58,6 +62,13 @@ enum class ErrorCode : std::uint8_t {
     PackageMissingEntry,     ///< In .FILES but not in the archive. Params: path.
     PackageHashMismatch,     ///< Params: path.
     PackagePayloadConsumed,  ///< The payload of a package can be read only once.
+
+    // package module: writing .kpkg.tar.zst (D50, D53)
+    PackageInvalidSourcePath, ///< A path in $pkgdir breaks the path rules. Params: path.
+    PackageSourceChanged,     ///< A file changed after it was scanned. Params: path.
+    PackageInvalidContents,   ///< Metadata or manifest given to the writer is invalid.
+    PackageWriteFailed,       ///< Params: file, libarchive message or errno.
+    InvalidCapabilities,      ///< Not in cap_from_text(3) notation. Params: text.
 };
 
 } // namespace kpb::core

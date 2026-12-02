@@ -88,6 +88,8 @@
 | D83 | 2026-11-30 | **Variantes de tar aceitas:** ustar, pax interchange e pax restricted, porque o pax só grava cabeçalho estendido quando precisa. GNU tar, v7 e os demais são recusados. |
 | D84 | 2026-11-30 | **Barra final em diretórios do tar:** uma única `/` final numa entrada de diretório é aceita e removida antes da comparação com o `.FILES`. Em arquivos e symlinks, é erro. |
 | D85 | 2026-11-30 | **Tamanho máximo dos metadados:** `.KPKGINFO` e `.INSTALL` até 1 MiB, `.FILES` até 64 MiB, para que um pacote malicioso não esgote a memória antes das verificações. |
+| D86 | 2026-12-01 | **OpenSSL 3 é a versão mínima**, como a D63 já pressupõe ao analisar a licença (Apache-2.0). Para a libarchive não há versão mínima fixada. |
+| D87 | 2026-12-01 | **Só o descompressor zstd é ativado** na leitura de pacotes. Um pacote com outra compressão falha já na abertura, e nenhum outro descompressor roda sobre dados não confiáveis. |
 
 ## Em aberto
 
