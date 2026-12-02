@@ -85,6 +85,9 @@
 | D80 | 2026-11-29 | **O `package` depende do `version`**, para validar a versão do `.KPKGINFO` e as restrições das listas (`depend`, `provide`, `conflict` etc.) com as mesmas regras do resto do KPB, sem duplicá-las. |
 | D81 | 2026-11-29 | **Leitura do `.KPKGINFO`:** chaves obrigatórias `format`, `pkgname`, `pkgver`, `pkgdesc`, `arch`, `builddate`, `size` e ao menos um `license`; chave desconhecida é erro no `format = 1`; linha `chave = valor` separada no primeiro ` = `, sem linhas vazias; `arch` em `[a-z0-9_]+`; `license` com um identificador SPDX por linha (`[A-Za-z0-9.+-]`); `optdepend` sempre `nome: motivo`; `replace` aceita todos os operadores. |
 | D82 | 2026-11-29 | **Leitura do `.FILES`:** 8 campos por TAB; modo com exatamente 4 dígitos octais; dono e grupo em `[a-z_][a-z0-9_-]*`; hash com 64 dígitos hexadecimais minúsculos, só em `f`; capabilities só em `f`; manifesto vazio é válido. |
+| D83 | 2026-11-30 | **Variantes de tar aceitas:** ustar, pax interchange e pax restricted, porque o pax só grava cabeçalho estendido quando precisa. GNU tar, v7 e os demais são recusados. |
+| D84 | 2026-11-30 | **Barra final em diretórios do tar:** uma única `/` final numa entrada de diretório é aceita e removida antes da comparação com o `.FILES`. Em arquivos e symlinks, é erro. |
+| D85 | 2026-11-30 | **Tamanho máximo dos metadados:** `.KPKGINFO` e `.INSTALL` até 1 MiB, `.FILES` até 64 MiB, para que um pacote malicioso não esgote a memória antes das verificações. |
 
 ## Em aberto
 

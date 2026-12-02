@@ -40,6 +40,17 @@ de `pkgver`. Todos os componentes do nome usam apenas `[A-Za-z0-9._-]`.
 
 O instalador rejeita o pacote inteiro se qualquer uma dessas regras for violada.
 
+Regras de leitura do contêiner:
+
+- **Variantes de tar aceitas** (D83): ustar, pax interchange e pax restricted. O pax só
+  grava um cabeçalho estendido quando precisa, então um pacote pax sem nenhum aparece
+  como ustar. O formato GNU tar, o v7 e os demais são recusados.
+- **Barra final em diretórios** (D84): numa entrada de diretório do tar, uma única `/`
+  final é aceita e removida antes da comparação com o `.FILES`. Em arquivos e symlinks, a
+  barra final é erro.
+- **Tamanho máximo dos metadados** (D85): `.KPKGINFO` até 1 MiB, `.INSTALL` até 1 MiB e
+  `.FILES` até 64 MiB. Acima disso, o pacote é recusado antes de qualquer outra leitura.
+
 ## `.KPKGINFO`
 
 Texto UTF-8, uma linha `chave = valor` por entrada. **Não há comentários.** A primeira

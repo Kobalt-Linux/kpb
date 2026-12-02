@@ -43,6 +43,21 @@ enum class ErrorCode : std::uint8_t {
     ManifestInvalidField,  ///< Params: line, field name.
     ManifestOutOfOrder,    ///< Paths not in strictly increasing byte order. Params: line.
     ManifestMissingParent, ///< Params: line, path.
+
+    // crypto module
+    HashFailed, ///< OpenSSL could not compute a hash.
+
+    // package module: reading .kpkg.tar.zst (D52, D53, D83-D85)
+    PackageArchiveFailed,    ///< libarchive failed. Params: file, libarchive message.
+    PackageInvalidContainer, ///< Params: file, "compression" or "format".
+    PackageMissingMetadata,  ///< Not where it must be. Params: ".KPKGINFO" or ".FILES".
+    PackageMetadataTooLarge, ///< Params: metadata entry name.
+    PackageForbiddenEntry,   ///< Hardlink, device, FIFO or socket. Params: path.
+    PackageManifestMismatch, ///< Params: path, field.
+    PackageUnlistedEntry,    ///< In the archive but not in .FILES. Params: path.
+    PackageMissingEntry,     ///< In .FILES but not in the archive. Params: path.
+    PackageHashMismatch,     ///< Params: path.
+    PackagePayloadConsumed,  ///< The payload of a package can be read only once.
 };
 
 } // namespace kpb::core
