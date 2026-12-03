@@ -192,6 +192,9 @@ Os hooks `PostTransaction` são gravados como `pending` no mesmo commit que marc
 transação como `done`. Cada um passa para `done` ou `failed` ao terminar. Se um comando
 encontrar hooks `pending` sem o lock ocupado, ele avisa quais hooks não rodaram (D30).
 
+O aviso aparece uma vez: o comando que escreve no banco avisa e marca essas transações e
+esses hooks como `failed`. O histórico continua mostrando o que aconteceu (D118).
+
 ## Migrações
 
 Cada versão do esquema tem um script de migração embutido no binário. Ao abrir o

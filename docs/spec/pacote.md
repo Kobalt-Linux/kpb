@@ -275,3 +275,7 @@ Para cada caminho listado em `backup` (o "antigo" é o hash registrado no banco 
 
 Na remoção, um arquivo de backup modificado é renomeado para `<caminho>.kpbsave`
 em vez de ser apagado.
+
+Detalhes (D113): o hash antigo vem da tabela `backups` ou, se o caminho não era `backup`
+na versão antiga, do `files` dela. Um caminho de `backup` que no disco não é arquivo comum
+é conflito. `.kpbnew` e `.kpbsave` já existentes são sobrescritos.

@@ -231,15 +231,23 @@ Opções do `kpb build`:
 ### 5.1 Instalação e atualização
 
 1. Cria `<root>/var/lib/kpb` se ele não existir (D78) e obtém o lock (`flock` em `db.lck`).
-   Se ele estiver ocupado, aborta com mensagem clara.
-2. Lê e valida os pacotes (manifesto, arquitetura, hashes).
+   Se ele estiver ocupado, aborta com mensagem clara. Transações `running` interrompidas
+   e hooks `pending` geram aviso e são marcados como `failed` (D118).
+2. Lê e valida os pacotes (manifesto, arquitetura, hashes). A arquitetura precisa ser `any`
+   ou a do `uname -m` (D104). Esta leitura percorre o pacote inteiro e guarda os
+   `usr/lib/sysusers.d/*.conf` para os passos 5 e 7 (D105). Um nome de pacote repetido
+   na transação é erro (D106).
 3. Verifica dependências e quebras (D36): as dependências dos pacotes novos precisam
    estar satisfeitas, e todo pacote instalado precisa continuar satisfeito depois da
    transação, incluindo versões e `so:` (D37). Se algo falhar, aborta, a menos que se
-   use `--break-deps` (D38). *(1º marco: só verifica. Buscar dependências nos
+   use `--break-deps` (D38). Só bloqueia o que a transação quebra: quebras que já
+   existiam não contam (D107). Conflitos declarados em `conflicts` abortam mesmo com
+   `--break-deps`, e `replaces` não tem efeito no 1º marco (D108). *(1º marco: só verifica. Buscar dependências nos
    repositórios fica para quando eles existirem.)*
 4. Verifica conflitos de arquivo (D52): um caminho que pertence a outro pacote, ou que existe no disco sem dono (exceto caminhos de `backup`), aborta a
-   transação (sem opção de forçar no 1º marco).
+   transação (sem opção de forçar no 1º marco). Um caminho que muda de pacote na mesma transação é
+   aceito (D109). Diretórios existentes são compartilhados e um symlink no lugar de um
+   diretório é conflito (D110).
 5. Resolve os donos (D15): todo `owner`/`group` do `.FILES` precisa já existir em
    `<root>/etc/passwd` ou `<root>/etc/group`, ou ser declarado no `usr/lib/sysusers.d/`
    de um pacote da transação. Se faltar algum nome, aborta. O KPB nunca consulta o NSS
@@ -249,33 +257,38 @@ Opções do `kpb build`:
 7. Cria os usuários e grupos que faltam, a partir do `sysusers.d`
    ([spec](spec/pacote.md#usuários-e-grupos)).
 8. Executa os hooks globais `PreTransaction` ([spec](spec/hooks.md)) e, em seguida, o
-   `pre_*` do `.INSTALL` de cada pacote.
-9. Extrai cada arquivo como `caminho.kpb-tmp`, aplica dono, modo e capabilities, e
-   depois faz `rename()` para o nome final. Quando um arquivo novo substitui um
+   `pre_*` do `.INSTALL` de cada pacote. Os pacotes seguem a ordem de dependência (D116), o
+   `.INSTALL` roda como na D115, e reinstalação e downgrade usam as funções `*_upgrade` (D114).
+9. Extrai cada arquivo como `caminho.kpb-tmp` e aplica dono, modo e capabilities. Só
+   depois de todos os pacotes da transação conferirem, faz os `rename()` para o nome
+   final (D111). Quando um arquivo novo substitui um
    existente, ele não fica pela metade. O SHA-256 de cada arquivo é conferido contra o `.FILES` durante a extração (D52). Numa atualização, arquivos da versão antiga
    que não existem na nova são apagados.
 10. Trata os arquivos de `backup` ([spec](spec/pacote.md#arquivos-de-backup)).
-11. Atualiza o banco numa única transação SQL e marca a transação como `done`.
+11. Sincroniza a raiz (`syncfs`, D112), atualiza o banco numa única transação SQL e marca
+    a transação como `done`.
 12. Executa o `post_*` do `.INSTALL` de cada pacote, depois os hooks globais
     `PostTransaction`, e libera o lock.
 
 Se algo falhar antes do passo 6, nada muda no sistema. Usuários criados no passo 7
 continuam existindo mesmo que a transação falhe depois. Isso é inofensivo e segue a
-regra de nunca remover usuários. Se falhar durante o passo 9, o KPB remove os
-`.kpb-tmp` e restaura o estado anterior quando possível. Um journal de transação para
+regra de nunca remover usuários. Se falhar durante a extração para `.kpb-tmp`, o KPB os
+remove, junto com os diretórios que criou, e o sistema fica como antes. Uma falha nos
+`rename()` marca a transação como `failed` e avisa, sem restaurar (D111). Um journal de transação para
 recuperar depois de um crash fica para o futuro. Por enquanto, o KPB só detecta a
 interrupção e avisa (D18).
 
 ### 5.2 Remoção (D45)
 
-1. Obtém o lock.
-2. Verifica dependentes: se algum pacote que fica instalado depende de um pacote
+1. Obtém o lock, com os avisos da D118.
+2. Verifica dependentes (D107): se algum pacote que fica instalado depende de um pacote
    removido, inclusive por `provide` ou `so:`, aborta e lista os dependentes. A
    exceção é `--break-deps` (D38). Não há remoção em cascata no 1º marco.
 3. Grava a transação como `running` (D46).
 4. Executa os hooks globais `PreTransaction` e o `pre_remove` do `.INSTALL` guardado no banco.
 5. Apaga os arquivos e symlinks do pacote. Um arquivo de `backup` modificado vira
-   `<caminho>.kpbsave` ([spec](spec/pacote.md#arquivos-de-backup)).
+   `<caminho>.kpbsave` ([spec](spec/pacote.md#arquivos-de-backup)). Um arquivo
+   que já não existe no disco é ignorado (D117). A ordem é a inversa da de dependência (D116).
 6. Remove os diretórios do pacote que ficaram vazios e que nenhum outro pacote
    referencia, do mais profundo para o mais raso.
 7. Atualiza o banco numa única transação SQL e marca a transação como `done`.

@@ -202,19 +202,40 @@ core::Expected<std::vector<Provider>> PackageStore::find_providers(std::string_v
 }
 
 core::Expected<std::vector<Dependent>> PackageStore::find_dependents(std::string_view name) {
-    return collect<Dependent>(connection_,
-                              "SELECT p.name, r.name, r.op, r.version FROM relations r"
-                              " JOIN packages p ON p.id = r.package_id"
-                              " WHERE r.kind = 'depends' AND r.name = ?1 ORDER BY p.name",
-                              name, [](const SqliteStatement& row) -> core::Expected<Dependent> {
-                                  return Dependent{
-                                      .package_name = row.column_text(0),
-                                      .dependency = {.kind = RelationKind::Depends,
-                                                     .name = row.column_text(1),
-                                                     .op = row.column_optional_text(2),
-                                                     .version = row.column_optional_text(3),
-                                                     .note = std::nullopt}};
-                              });
+    return find_relations_naming(RelationKind::Depends, name);
+}
+
+core::Expected<std::vector<Dependent>> PackageStore::find_conflicting(std::string_view name) {
+    return find_relations_naming(RelationKind::Conflicts, name);
+}
+
+core::Expected<std::vector<Dependent>> PackageStore::find_relations_naming(RelationKind kind,
+                                                                           std::string_view name) {
+    auto statement = SqliteStatement::prepare(
+        connection_, "SELECT p.name, r.name, r.op, r.version FROM relations r"
+                     " JOIN packages p ON p.id = r.package_id"
+                     " WHERE r.kind = ?1 AND r.name = ?2 ORDER BY p.name");
+    if (!statement) {
+        return std::unexpected(statement.error());
+    }
+    statement->bind_text(1, to_column_text(kind));
+    statement->bind_text(2, name);
+    std::vector<Dependent> found;
+    while (true) {
+        const auto has_row = statement->step();
+        if (!has_row) {
+            return std::unexpected(has_row.error());
+        }
+        if (!*has_row) {
+            return found;
+        }
+        found.push_back(Dependent{.package_name = statement->column_text(0),
+                                  .dependency = {.kind = kind,
+                                                 .name = statement->column_text(1),
+                                                 .op = statement->column_optional_text(2),
+                                                 .version = statement->column_optional_text(3),
+                                                 .note = std::nullopt}});
+    }
 }
 
 core::Expected<std::vector<std::string>> PackageStore::find_orphans() {

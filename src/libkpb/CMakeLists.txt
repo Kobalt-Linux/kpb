@@ -73,6 +73,27 @@ add_library(libkpb STATIC
     package/post_processing.cpp
     process/command.cpp
     process/process_runner.cpp
+    transaction/backup_decision.cpp
+    transaction/dependency_check.cpp
+    transaction/dependency_view.cpp
+    transaction/disk_hash.cpp
+    transaction/file_conflict_check.cpp
+    transaction/file_removal.cpp
+    transaction/hook_phase.cpp
+    transaction/host_architecture.cpp
+    transaction/install_script_runner.cpp
+    transaction/install_transaction.cpp
+    transaction/owner_resolution.cpp
+    transaction/package_inspection.cpp
+    transaction/package_order.cpp
+    transaction/package_record_builder.cpp
+    transaction/package_stager.cpp
+    transaction/relation_conversion.cpp
+    transaction/remove_transaction.cpp
+    transaction/root_sync.cpp
+    transaction/staged_changes.cpp
+    transaction/transaction_history.cpp
+    transaction/transaction_session.cpp
     version/constraint.cpp
     version/constraint_operator.cpp
     version/name_rules.cpp

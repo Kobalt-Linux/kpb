@@ -22,6 +22,15 @@ enum class WarningCode : std::uint8_t {
 
     // accounts module
     SysusersUnsupportedLine, ///< A line type outside u, g and m (D96). Params: file, line, type.
+
+    // transaction module
+    InterruptedTransaction,    ///< Found running and now marked failed (D18, D118). Params: id.
+    PendingHookNotRun,         ///< D30, D118. Params: transaction id, hook file.
+    BackupSavedAsNew,          ///< The new file went to <path>.kpbnew. Params: path.
+    BackupSavedAsSave,         ///< A modified file was kept as <path>.kpbsave. Params: path.
+    DirectoryAttributesDiffer, ///< Existing directory left as it is (D110). Params: path.
+    InstallScriptSkipped,      ///< No /usr/bin/bash in the root (D115). Params: package.
+    InstallScriptFailed,       ///< A post_* function failed (D17). Params: package, function.
 };
 
 } // namespace kpb::core

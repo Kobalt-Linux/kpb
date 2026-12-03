@@ -100,6 +100,32 @@ enum class ErrorCode : std::uint8_t {
     PackageInvalidBackup,                ///< Missing or not a regular file (D50). Params: path.
     PackageElfInArchitectureIndependent, ///< ELF in an "any" package (D50). Params: path.
     PackageInvalidSoname, ///< Not expressible as so:<soname> (D69). Params: path, soname.
+
+    // transaction module: reading and planning (docs/arquitetura.md, D104-D118)
+    PackageArchitectureMismatch, ///< D104. Params: file, package arch, machine.
+    PackageChangedOnDisk,        ///< Differs between the two reads (D105). Params: file.
+    TransactionDuplicatePackage, ///< D106. Params: package name.
+    PackageAlreadyInstalled,     ///< Same version without --reinstall. Params: name, version.
+    PackageOlderThanInstalled,   ///< Without --downgrade. Params: name, installed, new.
+    TransactionHasProblems,      ///< A plan with problems cannot be executed.
+
+    // transaction module: problems a plan reports (exit code 4)
+    UnsatisfiedDependency, ///< Params: package, dependency.
+    BrokenDependency,   ///< An installed package would lose it (D107). Params: package, dependency.
+    PackageConflict,    ///< D108. Params: package, conflicting package, conflict.
+    FileOwnedByPackage, ///< D52. Params: path, package, owner.
+    FileExistsOnDisk,   ///< Exists without an owner (D52). Params: path, package.
+    FileInTwoPackages,  ///< D109. Params: path, package, other package.
+    FileTypeMismatch,   ///< Disk type differs from the package (D52, D110). Params: path, package.
+    UnknownUser,        ///< D15. Params: package, user.
+    UnknownGroup,       ///< D15. Params: package, group.
+
+    // transaction module: execution
+    InstallScriptFailed,  ///< A pre_* function failed (D17). Params: package, function.
+    FileRenameFailed,     ///< Params: path, errno.
+    FileRemoveFailed,     ///< Params: path, errno.
+    FileAttributesFailed, ///< chown, chmod or capabilities. Params: path, errno.
+    SyncFailed,           ///< syncfs (D112). Params: root, errno.
 };
 
 } // namespace kpb::core

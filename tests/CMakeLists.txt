@@ -8,6 +8,7 @@ add_executable(kpb_unit_tests
     support/temporary_directory.cpp
     support/test_archive.cpp
     support/test_database.cpp
+    support/test_package.cpp
     unit/accounts/account_files_test.cpp
     unit/accounts/account_setup_test.cpp
     unit/accounts/sysusers_application_test.cpp
@@ -42,6 +43,10 @@ add_executable(kpb_unit_tests
     unit/package/post_processing_test.cpp
     unit/process/command_test.cpp
     unit/process/process_runner_test.cpp
+    unit/transaction/backup_decision_test.cpp
+    unit/transaction/package_inspection_test.cpp
+    unit/transaction/package_order_test.cpp
+    unit/transaction/staged_changes_test.cpp
     unit/version/constraint_test.cpp
     unit/version/name_rules_test.cpp
     unit/version/pkgver_comparison_test.cpp
@@ -56,3 +61,28 @@ target_link_libraries(kpb_unit_tests
     PRIVATE libkpb kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)
 
 catch_discover_tests(kpb_unit_tests)
+
+# Transactions chown files to root and chroot, so their tests run as root inside
+# a user and mount namespace. Without unshare they are skipped.
+add_executable(kpb_integration_tests
+    support/temporary_directory.cpp
+    support/test_archive.cpp
+    support/test_package.cpp
+    support/test_root.cpp
+    integration/transaction/install_transaction_test.cpp
+    integration/transaction/remove_transaction_test.cpp
+)
+
+target_include_directories(kpb_integration_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")
+
+target_link_libraries(kpb_integration_tests
+    PRIVATE libkpb kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)
+
+find_program(UNSHARE_PROGRAM unshare)
+if(UNSHARE_PROGRAM)
+    add_test(NAME kpb_integration_tests
+             COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/integration/run-in-namespace.sh"
+                     "$<TARGET_FILE:kpb_integration_tests>")
+else()
+    add_test(NAME kpb_integration_tests COMMAND kpb_integration_tests)
+endif()
