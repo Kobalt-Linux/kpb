@@ -44,6 +44,16 @@ When = PostTransaction
 Exec = /usr/bin/ldconfig
 ```
 
+### Sintaxe (D100)
+
+- Linhas vazias e linhas que começam com `#` são ignoradas. Os espaços em volta do `=` são
+  removidos. Nomes de seção e de chave diferenciam maiúsculas.
+- Chaves que se repetem (`Operation`, `Target`, `Depends`) aparecem uma vez por linha.
+- `AbortOnFail` e `NeedsTargets` são escritas sozinhas na linha, sem `=`.
+- **O hook é inválido** se tiver seção ou chave desconhecida, se faltar `[Trigger]`, se um
+  `[Trigger]` não tiver `Type`, ao menos uma `Operation` e ao menos um `Target`, se a
+  `[Action]` não tiver `When` e `Exec`, ou se tiver `AbortOnFail` com `When = PostTransaction`.
+
 ### `[Trigger]`
 
 | Chave | Valores | Descrição |
@@ -54,6 +64,12 @@ Exec = /usr/bin/ldconfig
 
 Um hook dispara se **qualquer** `[Trigger]` casar. Num `[Trigger]`, é preciso que uma
 das `Operation` e um dos `Target` casem.
+
+**Como os `Target` casam** (D102): os padrões usam `fnmatch(3)` **sem** `FNM_PATHNAME`, então
+`*` também atravessa `/` (`usr/lib/*.so*` casa com `usr/lib/x86_64/libfoo.so.1`). Eles são
+avaliados em ordem, e **o último que casar decide**: um padrão normal inclui, um com `!`
+exclui. Assim, `Target = usr/lib/*` seguido de `Target = !usr/lib/debug/*` casa com tudo
+em `usr/lib` menos `debug`.
 
 **Caminhos tocados** (`Type = Path`, D56). Só arquivos e symlinks entram, nunca diretórios:
 
@@ -76,6 +92,11 @@ das `Operation` e um dos `Target` casem.
 
 ## Execução
 
+- **Argumentos do `Exec`** (D101): a linha é dividida nos espaços. Aspas simples e duplas
+  agrupam um argumento. Não há nenhuma expansão (variáveis, `*`, `~`). Exemplo:
+  `Exec = /usr/bin/fc-cache -s "/usr/share/fonts"`.
+- **`Depends`** (D103): quem chama (o módulo `transaction`) informa os pacotes instalados.
+  Assim o módulo `hooks` não depende do banco.
 - Os hooks rodam como root, com ambiente limpo, diretório atual `/` e
   `PATH=/usr/bin:/usr/sbin` (D56). Com `--root`, rodam em `chroot` nessa raiz. Se o
   executável de `Exec` não existir na raiz, o hook é pulado com aviso.

@@ -223,6 +223,12 @@ Regras do formato (D96):
 - **Valores de `-`:** home `/`, shell `/usr/bin/nologin` e GECOS vazio.
 - **Outros tipos de linha** (como `r` ou `u!`) são ignorados com aviso, porque arquivos do
   upstream costumam tê-los.
+- **Detalhes** (D99): um UID fixo cujo grupo de mesmo nome ainda não existe dá ao grupo o
+  mesmo número, se livre, ou um GID automático. `N:grupo` com número exige um grupo com
+  aquele GID. Uma linha `m` exige o usuário (o `root` conta) e o grupo. As linhas são
+  aplicadas na ordem `g`, `u`, `m`, qualquer que seja a ordem no arquivo. GECOS, home e
+  shell não aceitam `:`, caracteres de controle nem texto que não seja UTF-8. Um
+  `login.defs` com valor inválido, ou com mínimo maior que o máximo, é erro.
 
 Contas existentes (D97):
 

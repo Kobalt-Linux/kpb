@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "process/process_runner.hpp"
+
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+#include <catch2/catch_test_macros.hpp>
+#include <unistd.h>
+
+#include "temporary_directory.hpp"
+
+using kpb::core::ErrorCode;
+using kpb::process::ProcessOptions;
+using kpb::process::run_process;
+
+namespace {
+
+std::string read(const std::filesystem::path& file) {
+    std::ifstream stream(file);
+    std::ostringstream contents;
+    contents << stream.rdbuf();
+    return contents.str();
+}
+
+ProcessOptions shell(std::span<const std::string> arguments) {
+    ProcessOptions options;
+    options.arguments = arguments;
+    return options;
+}
+
+} // namespace
+
+TEST_CASE("standard input is fed to the program", "[process]") {
+    const kpb::tests::TemporaryDirectory directory;
+    const std::string out = (directory.path() / "out").string();
+    const std::array<std::string, 3> command = {
+        "/bin/sh", "-c", "while read -r line; do echo \"$line\"; done > '" + out + "'"};
+    ProcessOptions options = shell(command);
+    options.standard_input = "a\nb\n";
+    REQUIRE(run_process(options));
+    CHECK(read(out) == "a\nb\n");
+}
+
+TEST_CASE("the environment is exactly the one given", "[process]") {
+    const std::array<std::string, 3> command = {"/bin/sh", "-c",
+                                                R"(test -z "$HOME" && test "$KPB_TEST" = yes)"};
+    const std::array<std::string, 1> environment = {"KPB_TEST=yes"};
+    ProcessOptions options = shell(command);
+    options.environment = environment;
+    CHECK(run_process(options));
+}
+
+TEST_CASE("the working directory is set", "[process]") {
+    const kpb::tests::TemporaryDirectory directory;
+    const std::array<std::string, 3> command = {"/bin/sh", "-c", "pwd > here"};
+    ProcessOptions options = shell(command);
+    options.working_directory = directory.path();
+    REQUIRE(run_process(options));
+    CHECK(read(directory.path() / "here") ==
+          std::filesystem::canonical(directory.path()).string() + "\n");
+}
+
+TEST_CASE("a program that exits without reading does not hurt the caller", "[process]") {
+    const std::array<std::string, 3> command = {"/bin/sh", "-c", "exit 0"};
+    ProcessOptions options = shell(command);
+    const std::string large(std::size_t{1024} * 1024, 'x');
+    options.standard_input = large;
+    CHECK(run_process(options));
+}
+
+TEST_CASE("failures are reported like run_command does", "[process]") {
+    const std::array<std::string, 3> failing = {"/bin/sh", "-c", "exit 4"};
+    CHECK(run_process(shell(failing)).error().code() == ErrorCode::ProcessFailed);
+
+    const std::array<std::string, 1> missing = {"/kpb/no/such/program"};
+    CHECK(run_process(shell(missing)).error().code() == ErrorCode::ProcessStartFailed);
+}
+
+TEST_CASE("a chroot without privileges cannot start", "[process]") {
+    if (::geteuid() == 0) {
+        SKIP("running as root: the chroot would succeed");
+    }
+    const kpb::tests::TemporaryDirectory root;
+    const std::array<std::string, 1> command = {"/bin/true"};
+    ProcessOptions options = shell(command);
+    options.root = root.path();
+    CHECK(run_process(options).error().code() == ErrorCode::ProcessStartFailed);
+}

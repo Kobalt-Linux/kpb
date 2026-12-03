@@ -101,6 +101,11 @@
 | D96 | 2026-12-02 | **Formato `sysusers.d`:** IDs `-`, `N` e, em `u`, `N:grupo`; um `u` sem grupo cria o de mesmo nome, com o mesmo número quando os dois são automáticos; `-` vale home `/`, shell `/usr/bin/nologin` e GECOS vazio; outros tipos de linha são ignorados com aviso. |
 | D97 | 2026-12-02 | **Contas existentes:** a de mesmo nome fica como está; um ID fixo já usado por outra conta é erro. |
 | D98 | 2026-12-02 | **Arquivos de contas:** numa raiz vazia, `/etc` `0755`, `passwd`/`group` `0644`, `shadow`/`gshadow` `0600`; existentes mantêm modo e dono; gravação atômica; `shadow` com `nome:!*:::::::`; lock `.pwd.lock` com espera de até 15 segundos. |
+| D99 | 2026-12-02 | **Detalhes do `sysusers.d`:** UID fixo com grupo de mesmo nome inexistente dá ao grupo o mesmo número se livre, senão um automático; `N:grupo` numérico exige um grupo com aquele GID; `m` exige usuário (o `root` conta) e grupo existentes; ordem `g`, depois `u`, depois `m`; GECOS, home e shell recusam `:`, caracteres de controle e texto não UTF-8; `login.defs` com valor inválido ou mínimo maior que o máximo é erro. |
+| D100 | 2026-12-02 | **Sintaxe dos hooks:** `#` e linhas vazias ignorados; espaços em volta do `=` removidos; nomes diferenciam maiúsculas; chaves repetíveis uma por linha; `AbortOnFail` e `NeedsTargets` sem `=`; seção ou chave desconhecida, campo obrigatório ausente ou `AbortOnFail` em `PostTransaction` tornam o hook inválido. |
+| D101 | 2026-12-02 | **`Exec` dividido nos espaços**, com aspas simples e duplas agrupando argumentos e nenhuma expansão. |
+| D102 | 2026-12-02 | **`Target` como no pacman:** `fnmatch` sem `FNM_PATHNAME` (o `*` atravessa `/`), avaliados em ordem, e o último que casa decide (`!` exclui). |
+| D103 | 2026-12-02 | **`Depends` com a lista de instalados vinda de quem chama**, para o módulo `hooks` não depender do banco. |
 
 ## Em aberto
 

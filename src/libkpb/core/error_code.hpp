@@ -30,6 +30,12 @@ enum class ErrorCode : std::uint8_t {
     AccountsUnknownUser,  ///< An m line names a user that does not exist. Params: user, group.
     AccountsIdsExhausted, ///< No free ID in the system range. Params: name.
 
+    // hooks module (D27, D56, D100-D103)
+    HookInvalidLine,  ///< Params: hook file, line.
+    HookInvalidField, ///< Params: hook file, line, key.
+    HookMissingField, ///< Params: hook file, section or key.
+    HookFailed,       ///< A PreTransaction hook with AbortOnFail failed. Params: hook file.
+
     // process module
     ProcessStartFailed, ///< Params: program, errno.
     ProcessFailed,      ///< Exited with a non-zero status. Params: program, exit status.

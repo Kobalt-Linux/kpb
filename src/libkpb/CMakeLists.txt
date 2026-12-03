@@ -46,6 +46,11 @@ add_library(libkpb STATIC
     fs/extended_attributes.cpp
     fs/file_descriptor.cpp
     fs/file_reader.cpp
+    hooks/command_line.cpp
+    hooks/hook_loader.cpp
+    hooks/hook_matching.cpp
+    hooks/hook_parser.cpp
+    hooks/hook_runner.cpp
     package/archive_reader.cpp
     package/archive_writer.cpp
     package/attribute_application.cpp
@@ -67,6 +72,7 @@ add_library(libkpb STATIC
     package/package_writer.cpp
     package/post_processing.cpp
     process/command.cpp
+    process/process_runner.cpp
     version/constraint.cpp
     version/constraint_operator.cpp
     version/name_rules.cpp

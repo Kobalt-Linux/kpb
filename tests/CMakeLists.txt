@@ -20,6 +20,11 @@ add_executable(kpb_unit_tests
     unit/crypto/sha256_hasher_test.cpp
     unit/fs/atomic_write_test.cpp
     unit/fs/extended_attributes_test.cpp
+    unit/hooks/command_line_test.cpp
+    unit/hooks/hook_loader_test.cpp
+    unit/hooks/hook_matching_test.cpp
+    unit/hooks/hook_parser_test.cpp
+    unit/hooks/hook_runner_test.cpp
     unit/db/database_directory_test.cpp
     unit/db/database_test.cpp
     unit/db/package_store_test.cpp
@@ -36,6 +41,7 @@ add_executable(kpb_unit_tests
     unit/package/package_writer_test.cpp
     unit/package/post_processing_test.cpp
     unit/process/command_test.cpp
+    unit/process/process_runner_test.cpp
     unit/version/constraint_test.cpp
     unit/version/name_rules_test.cpp
     unit/version/pkgver_comparison_test.cpp
