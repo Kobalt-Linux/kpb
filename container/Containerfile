@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Development environment for KPB. Every package comes from one day of the Arch
+# Linux Archive, so all machines (and the CI) build with the same compiler,
+# libraries and tools. Changing ARCHIVE_DATE updates all of them at once.
+FROM docker.io/library/archlinux:base-devel
+
+ARG ARCHIVE_DATE=2026/12/01
+
+RUN echo "Server = https://archive.archlinux.org/repos/${ARCHIVE_DATE}/\$repo/os/\$arch" \
+        > /etc/pacman.d/mirrorlist \
+    && pacman -Syyuu --noconfirm \
+    && pacman -S --noconfirm --needed \
+        catch2 clang cmake git libarchive libcap ninja openssl shellcheck sqlite util-linux \
+    && pacman -Scc --noconfirm
+
+# Unit tests run as an ordinary user, because some check what happens without
+# root (D76). Integration tests run as the container's root.
+RUN useradd --create-home --uid 1000 kpb
+
+WORKDIR /src

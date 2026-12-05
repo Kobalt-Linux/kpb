@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "transaction/install_script_runner.hpp"
 
-#include <array>
 #include <cerrno>
 #include <cstdlib>
 #include <format>
@@ -14,13 +13,13 @@
 #include "db/database_paths.hpp"
 #include "fs/atomic_write.hpp"
 #include "process/process_runner.hpp"
+#include "process/system_environment.hpp"
 
 namespace kpb::transaction {
 
 namespace {
 
 constexpr std::string_view shell = "/usr/bin/bash";
-const std::array<std::string, 1> script_environment = {"PATH=/usr/bin:/usr/sbin"};
 
 bool is_system_root(const std::filesystem::path& root) {
     return root.lexically_normal() == "/";
@@ -94,11 +93,12 @@ core::Expected<InstallScriptOutcome> run_install_script(const std::filesystem::p
                                           inside.string()};
     arguments.insert(arguments.end(), call.arguments.begin(), call.arguments.end());
 
+    const std::vector<std::string> environment = process::system_environment();
     const process::ProcessOptions options{
         .arguments = arguments,
         .root = is_system_root(root) ? std::nullopt : std::optional<std::filesystem::path>(root),
         .working_directory = "/",
-        .environment = script_environment,
+        .environment = environment,
         .standard_input = std::nullopt};
     if (auto ran = process::run_process(options); !ran) {
         return std::unexpected(ran.error());

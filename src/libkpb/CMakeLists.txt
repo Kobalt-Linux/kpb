@@ -73,6 +73,7 @@ add_library(libkpb STATIC
     package/post_processing.cpp
     process/command.cpp
     process/process_runner.cpp
+    process/system_environment.cpp
     transaction/backup_decision.cpp
     transaction/dependency_check.cpp
     transaction/dependency_view.cpp

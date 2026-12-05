@@ -66,7 +66,7 @@ bool is_sysusers_path(std::string_view path) {
         return false;
     }
     const std::string_view name = path.substr(sysusers_directory.size());
-    return name.size() > sysusers_suffix.size() && name.find('/') == std::string_view::npos;
+    return name.size() > sysusers_suffix.size() && !name.contains('/');
 }
 
 core::Expected<InspectedPackage> inspect_package(const std::filesystem::path& file,

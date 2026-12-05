@@ -24,6 +24,23 @@ banco local. A arquitetura e as especificações estão revisadas (veja abaixo).
 - [Convenções de código](docs/convencoes.md)
 - [Decisões e questões em aberto](docs/decisoes.md)
 
+## Desenvolvimento
+
+O ambiente de desenvolvimento é um contêiner ([`container/Containerfile`](container/Containerfile)).
+Os pacotes da imagem vêm de um único dia do Arch Linux Archive, então todas as máquinas
+compilam com as mesmas versões. O único requisito no host é o **podman**:
+
+```sh
+container/dev.sh check    # build, testes, formatação e shellcheck
+container/dev.sh test     # build e testes
+container/dev.sh tidy     # clang-tidy nos .cpp alterados
+container/dev.sh shell    # shell dentro do contêiner
+```
+
+A imagem é criada no primeiro uso. Os testes de unidade rodam como usuário comum, e os de
+integração rodam como root do contêiner, porque mudam donos de arquivos e usam `chroot`.
+Nenhum teste toca o `/` do host.
+
 ## Licença
 
 - Código: [GPL-3.0-or-later](LICENSE).

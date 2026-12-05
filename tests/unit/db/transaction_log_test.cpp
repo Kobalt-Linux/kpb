@@ -33,10 +33,12 @@ TransactionItem version_change(TransactionAction action, std::string name,
     return item;
 }
 
-const std::array<TransactionItem, 2> upgrade_items = {
-    version_change(TransactionAction::Upgrade, "zlib", "1.3.1-1", "1.3.2-1"),
-    version_change(TransactionAction::Install, "curl", std::nullopt, "8.11.0-2"),
-};
+std::array<TransactionItem, 2> upgrade_items() {
+    return {
+        version_change(TransactionAction::Upgrade, "zlib", "1.3.1-1", "1.3.2-1"),
+        version_change(TransactionAction::Install, "curl", std::nullopt, "8.11.0-2"),
+    };
+}
 
 } // namespace
 
@@ -44,7 +46,7 @@ TEST_CASE("a transaction is recorded as running with its items", "[db]") {
     kpb::tests::TestDatabase test;
     TransactionLog log(test.database());
 
-    const auto id = log.begin("kpb install zlib curl", false, upgrade_items, 1000);
+    const auto id = log.begin("kpb install zlib curl", false, upgrade_items(), 1000);
     REQUIRE(id);
 
     const auto history = log.history().value();
@@ -63,7 +65,7 @@ TEST_CASE("a transaction is recorded as running with its items", "[db]") {
 TEST_CASE("running transactions are found until they finish", "[db]") {
     kpb::tests::TestDatabase test;
     TransactionLog log(test.database());
-    const auto id = log.begin("kpb install zlib", true, upgrade_items, 1000).value();
+    const auto id = log.begin("kpb install zlib", true, upgrade_items(), 1000).value();
 
     CHECK(log.find_running().value().size() == 1);
 
@@ -104,7 +106,7 @@ TEST_CASE("a mark records the old and new reasons", "[db]") {
 TEST_CASE("pending hooks are found until they run", "[db]") {
     kpb::tests::TestDatabase test;
     TransactionLog log(test.database());
-    const auto id = log.begin("kpb install zlib", false, upgrade_items, 1000).value();
+    const auto id = log.begin("kpb install zlib", false, upgrade_items(), 1000).value();
     const std::array<std::string, 2> hooks = {"30-ldconfig.hook", "40-fontcache.hook"};
     REQUIRE(log.add_pending_hooks(id, hooks));
 

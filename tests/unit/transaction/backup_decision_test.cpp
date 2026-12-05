@@ -9,15 +9,15 @@ using kpb::transaction::decide_backup;
 
 namespace {
 
-Sha256Digest digest(std::uint8_t value) {
+constexpr Sha256Digest digest(std::uint8_t value) {
     Sha256Digest result{};
     result.fill(value);
     return result;
 }
 
-const Sha256Digest old_hash = digest(1);
-const Sha256Digest new_hash = digest(2);
-const Sha256Digest edited = digest(3);
+constexpr Sha256Digest old_hash = digest(1);
+constexpr Sha256Digest new_hash = digest(2);
+constexpr Sha256Digest edited = digest(3);
 
 } // namespace
 

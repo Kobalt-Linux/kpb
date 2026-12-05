@@ -90,7 +90,7 @@ std::string value_or(std::string_view field, std::string_view fallback) {
 }
 
 bool is_passwd_safe(std::string_view value) noexcept {
-    return value.find(':') == std::string_view::npos && !core::has_control_character(value) &&
+    return !value.contains(':') && !core::has_control_character(value) &&
            core::is_valid_utf8(value);
 }
 

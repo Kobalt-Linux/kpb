@@ -50,7 +50,7 @@ collect_library_dependencies(const std::filesystem::path& root,
         }
         for (const std::string& soname : (*elf)->needed) {
             // A path is loaded as it is, never looked up by soname (D92).
-            if (soname.find('/') != std::string::npos) {
+            if (soname.contains('/')) {
                 result.warnings.emplace_back(core::WarningCode::FixedPathLibrary,
                                              std::vector<std::string>{entry.path, soname});
                 continue;

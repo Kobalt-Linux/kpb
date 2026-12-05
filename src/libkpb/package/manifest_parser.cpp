@@ -97,7 +97,7 @@ bool is_valid_symlink_target(std::string_view target) noexcept {
 }
 
 bool is_valid_caps_text(std::string_view caps) noexcept {
-    return is_valid_single_line_text(caps) && caps.find(' ') == std::string_view::npos;
+    return is_valid_single_line_text(caps) && !caps.contains(' ');
 }
 
 /// Reads the fields that depend on the entry type: content, size and caps.

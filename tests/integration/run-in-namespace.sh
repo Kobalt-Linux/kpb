@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Runs a test program as root inside new user and mount namespaces. When the
+# Runs a test program as root. Already root (the development container), it
+# just runs it. Otherwise it enters new user and mount namespaces; when the
 # user has subordinate IDs (/etc/subuid, /etc/subgid) and newuidmap is
 # available, those are mapped from ID 1 on, so files can belong to system
 # accounts too.
 set -euo pipefail
+
+# Already root, as in the development container: nothing to map.
+if [[ $(id -u) -eq 0 ]]; then
+    exec "$@"
+fi
 
 user=$(id -un)
 arguments=(--user --map-root-user --mount)

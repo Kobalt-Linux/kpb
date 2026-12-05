@@ -38,8 +38,14 @@ std::string read(const std::filesystem::path& file) {
     return contents.str();
 }
 
-const std::array<std::string, 2> installed = {"glibc", "fontconfig"};
-const HookRunContext system_root{.root = "/", .installed_packages = installed};
+const std::array<std::string, 2>& installed_packages() {
+    static const std::array<std::string, 2> installed = {"glibc", "fontconfig"};
+    return installed;
+}
+
+HookRunContext system_root() {
+    return {.root = "/", .installed_packages = installed_packages()};
+}
 
 } // namespace
 
@@ -50,7 +56,7 @@ TEST_CASE("a hook runs with its targets on standard input", "[hooks]") {
                                  "PostTransaction", "NeedsTargets\n");
     const std::vector<std::string> targets = {"usr/lib/a.so", "usr/lib/b.so"};
 
-    const auto result = run_hook(hook, targets, system_root);
+    const auto result = run_hook(hook, targets, system_root());
     REQUIRE(result);
     CHECK(result->outcome == HookOutcome::Ran);
     CHECK(read(out) == "usr/lib/a.so\nusr/lib/b.so\n");
@@ -61,14 +67,14 @@ TEST_CASE("hooks get a clean environment and run from /", "[hooks]") {
     const std::string out = (directory.path() / "env").string();
     const Hook hook =
         shell_hook("pwd > " + out + "; echo $PATH >> " + out + "; echo x$HOME >> " + out);
-    REQUIRE(run_hook(hook, {}, system_root));
+    REQUIRE(run_hook(hook, {}, system_root()));
     CHECK(read(out) == "/\n/usr/bin:/usr/sbin\nx\n");
 }
 
 TEST_CASE("a hook whose Depends is not installed is skipped quietly", "[hooks]") {
     const Hook hook =
         shell_hook("exit 1", "PostTransaction", "Depends = glibc\nDepends = missing\n");
-    const auto result = run_hook(hook, {}, system_root);
+    const auto result = run_hook(hook, {}, system_root());
     REQUIRE(result);
     CHECK(result->outcome == HookOutcome::SkippedDependency);
     CHECK(result->warnings.empty());
@@ -80,24 +86,24 @@ TEST_CASE("a hook whose program is missing is skipped with a warning", "[hooks]"
                            .text = "[Trigger]\nType = Package\nOperation = Install\nTarget = *\n"
                                    "[Action]\nWhen = PostTransaction\nExec = /kpb/no/such/tool\n"})
                           .value();
-    const auto result = run_hook(hook, {}, system_root);
+    const auto result = run_hook(hook, {}, system_root());
     REQUIRE(result);
     CHECK(result->outcome == HookOutcome::SkippedExecutable);
     CHECK(result->warnings.at(0).code() == WarningCode::HookExecutableMissing);
 }
 
 TEST_CASE("a failing hook is only a warning, unless it aborts (D17, D56)", "[hooks]") {
-    const auto post = run_hook(shell_hook("exit 3"), {}, system_root);
+    const auto post = run_hook(shell_hook("exit 3"), {}, system_root());
     REQUIRE(post);
     CHECK(post->outcome == HookOutcome::Failed);
     CHECK(post->warnings.at(0).code() == WarningCode::HookFailed);
 
-    const auto pre = run_hook(shell_hook("exit 3", "PreTransaction"), {}, system_root);
+    const auto pre = run_hook(shell_hook("exit 3", "PreTransaction"), {}, system_root());
     REQUIRE(pre);
     CHECK(pre->outcome == HookOutcome::Failed);
 
     const auto aborting =
-        run_hook(shell_hook("exit 3", "PreTransaction", "AbortOnFail\n"), {}, system_root);
+        run_hook(shell_hook("exit 3", "PreTransaction", "AbortOnFail\n"), {}, system_root());
     REQUIRE_FALSE(aborting);
     CHECK(aborting.error().code() == ErrorCode::HookFailed);
 }
@@ -107,7 +113,7 @@ TEST_CASE("the program is looked up inside the root", "[hooks]") {
     // /bin/sh exists on the host but not inside this empty root.
     const auto result =
         run_hook(shell_hook("true"), {},
-                 HookRunContext{.root = root.path(), .installed_packages = installed});
+                 HookRunContext{.root = root.path(), .installed_packages = installed_packages()});
     REQUIRE(result);
     CHECK(result->outcome == HookOutcome::SkippedExecutable);
 }

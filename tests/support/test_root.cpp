@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "test_root.hpp"
 
+#include <array>
+#include <cstdio>
 #include <fstream>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 
 #include <catch2/catch_test_macros.hpp>
-#include <sys/mount.h>
 #include <unistd.h>
 
 #include "transaction/install_transaction.hpp"
@@ -14,16 +16,41 @@
 
 namespace kpb::tests {
 
-TestRoot::TestRoot() {
-    if (::geteuid() != 0) {
-        SKIP("needs root, for example inside unshare -rm");
+namespace {
+
+constexpr std::string_view bash_program = "/usr/bin/bash";
+
+/// A dynamic program and what it needs to start, as ldd(1) lists them: the
+/// program itself, its loader and its libraries, each by absolute path.
+std::vector<std::filesystem::path> runtime_files_of(const std::filesystem::path& program) {
+    const std::string command = "ldd " + program.string();
+    // A fixed command line, in tests only: nothing outside can reach the shell.
+    // NOLINTNEXTLINE(bugprone-command-processor)
+    const std::unique_ptr<FILE, int (*)(FILE*)> output(::popen(command.c_str(), "r"), ::pclose);
+    if (!output) {
+        return {};
     }
+    std::vector<std::filesystem::path> files = {program};
+    std::array<char, 4096> line{};
+    while (std::fgets(line.data(), static_cast<int>(line.size()), output.get()) != nullptr) {
+        std::istringstream words(line.data());
+        std::string word;
+        while (words >> word) {
+            // "libc.so.6 => /usr/lib/libc.so.6 (0x...)" and the loader line
+            // "/lib64/ld-linux-x86-64.so.2 (0x...)": every absolute path is needed.
+            if (word.starts_with('/')) {
+                files.emplace_back(word);
+            }
+        }
+    }
+    return files;
 }
 
-TestRoot::~TestRoot() {
-    // Before the directories are deleted, or the store would be walked into.
-    if (!nix_mount_.empty()) {
-        ::umount2(nix_mount_.c_str(), MNT_DETACH);
+} // namespace
+
+TestRoot::TestRoot() {
+    if (::geteuid() != 0) {
+        SKIP("needs root: run through tests/integration/run-in-namespace.sh or the container");
     }
 }
 
@@ -79,25 +106,18 @@ void TestRoot::require_system_ids() const {
     }
 }
 
-void TestRoot::provide_bash() {
-    std::error_code error;
-    const auto bash = std::filesystem::canonical("/run/current-system/sw/bin/bash", error);
-    if (error || !bash.string().starts_with("/nix/store/")) {
-        SKIP("needs a Nix store to provide bash inside the root");
+void TestRoot::provide_bash() const {
+    const auto files = runtime_files_of(bash_program);
+    if (files.empty()) {
+        SKIP("could not list what /usr/bin/bash needs with ldd");
     }
-    const std::filesystem::path nix = root_.path() / "nix";
-    std::filesystem::create_directories(nix);
-    if (::mount("/nix", nix.c_str(), nullptr, MS_BIND | MS_REC, nullptr) != 0) {
-        SKIP("needs a mount namespace (unshare -rm)");
+    for (const std::filesystem::path& file : files) {
+        const std::filesystem::path copy = root_.path() / file.relative_path();
+        std::filesystem::create_directories(copy.parent_path());
+        // copy_file follows symlinks, so the copy has the contents under the name
+        // the program or the loader asks for.
+        std::filesystem::copy_file(file, copy, std::filesystem::copy_options::skip_existing);
     }
-    nix_mount_ = nix;
-    // Read-only, so that nothing in the test can touch the store.
-    if (::mount(nullptr, nix.c_str(), nullptr, MS_REMOUNT | MS_BIND | MS_RDONLY | MS_REC,
-                nullptr) != 0) {
-        SKIP("could not make the bind mount read-only");
-    }
-    std::filesystem::create_directories(root_.path() / "usr" / "bin");
-    std::filesystem::create_symlink(bash, root_.path() / "usr" / "bin" / "bash");
 }
 
 std::string TestRoot::read(const std::string& path) const {

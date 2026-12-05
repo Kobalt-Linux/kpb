@@ -57,7 +57,7 @@ core::Expected<void> copy_metadata(int descriptor, const std::filesystem::path& 
     }
     // Owner first: changing it clears the setuid and setgid bits.
     if (::fchown(descriptor, existing.st_uid, existing.st_gid) != 0 ||
-        ::fchmod(descriptor, existing.st_mode & 07777) != 0) {
+        ::fchmod(descriptor, existing.st_mode & 07777U) != 0) {
         return write_failed(file, errno);
     }
     return {};

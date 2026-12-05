@@ -33,7 +33,7 @@ core::Expected<bool> file_contains(const std::filesystem::path& file, std::strin
             return false;
         }
         window.append(reinterpret_cast<const char*>(buffer.data()), *read);
-        if (window.find(needle) != std::string::npos) {
+        if (window.contains(needle)) {
             return true;
         }
         const std::size_t keep = std::min(window.size(), needle.size() - 1);

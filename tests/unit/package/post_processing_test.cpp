@@ -275,8 +275,8 @@ TEST_CASE("a real executable is stripped", "[package]") {
     std::filesystem::copy_file("/proc/self/exe", area.root / "usr" / "bin" / "copy");
     const auto size_before = std::filesystem::file_size(area.root / "usr" / "bin" / "copy");
 
-    // Every step runs, autodeps included: a binary built on NixOS may name some
-    // libraries by path, which only produces warnings (D92).
+    // Every step runs, autodeps included: on some systems (NixOS, for one) a
+    // binary names libraries by path, which only produces warnings (D92).
     const auto result = run(area, {}, {}, false, PackageOptions{});
     REQUIRE(result);
     CHECK(entry_named(*result, "usr/bin/copy").size <= size_before);

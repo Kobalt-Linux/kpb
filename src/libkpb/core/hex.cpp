@@ -42,7 +42,7 @@ std::optional<Sha256Digest> sha256_from_hex(std::string_view text) noexcept {
         if (!high || !low) {
             return std::nullopt;
         }
-        digest.at(index) = static_cast<std::uint8_t>((*high << 4U) | *low);
+        digest.at(index) = static_cast<std::uint8_t>((static_cast<unsigned>(*high) << 4U) | *low);
     }
     return digest;
 }

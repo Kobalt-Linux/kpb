@@ -24,12 +24,15 @@ core::Warning untrusted(const std::filesystem::path& path) {
     return core::Warning(core::WarningCode::HookUntrusted, {path.string()});
 }
 
+/// Write permission for anyone but the owner.
+constexpr mode_t written_by_others = static_cast<mode_t>(S_IWGRP) | static_cast<mode_t>(S_IWOTH);
+
 /// Owned by the trusted owner and not writable by group or others (D56).
 /// Symlinks are followed: what matters is the file that will be read.
 bool is_trusted(const std::filesystem::path& path, uid_t owner) {
     struct stat status{};
     return ::stat(path.c_str(), &status) == 0 && status.st_uid == owner &&
-           (status.st_mode & (S_IWGRP | S_IWOTH)) == 0;
+           (status.st_mode & written_by_others) == 0;
 }
 
 bool is_disabling_link(const std::filesystem::path& path) {

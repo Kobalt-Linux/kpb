@@ -14,13 +14,12 @@ namespace kpb::tests {
 
 /// A root to install into and a directory for the package files.
 ///
-/// Integration tests need to chown files to root and chroot, so they run as
-/// root inside a user namespace (`unshare -rm`, see tests/CMakeLists.txt).
-/// Without it, each test is skipped.
+/// Integration tests chown files and chroot, so they run as root: in the
+/// development container, or inside a user namespace on the host
+/// (tests/integration/run-in-namespace.sh). Otherwise each test is skipped.
 class TestRoot {
 public:
     TestRoot();
-    ~TestRoot();
 
     TestRoot(const TestRoot&) = delete;
     TestRoot& operator=(const TestRoot&) = delete;
@@ -44,9 +43,10 @@ public:
     /// needs subordinate IDs mapped into the namespace.
     void require_system_ids() const;
 
-    /// Makes /usr/bin/bash work inside the root, by bind-mounting /nix and
-    /// linking the host's bash. Skips the test where that is not possible.
-    void provide_bash();
+    /// Makes /usr/bin/bash work inside the root, for .INSTALL scripts and hooks,
+    /// by copying the host's bash with its loader and libraries. Any distribution
+    /// works; the test is skipped if ldd cannot list them.
+    void provide_bash() const;
 
     [[nodiscard]] std::string read(const std::string& path) const;
     void write(const std::string& path, std::string_view text) const;
@@ -55,7 +55,6 @@ public:
 private:
     TemporaryDirectory root_;
     TemporaryDirectory packages_;
-    std::filesystem::path nix_mount_; // set by provide_bash()
 };
 
 /// The parent directories of `path`, as directory entries ("usr", "usr/bin").

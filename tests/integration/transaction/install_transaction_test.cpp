@@ -87,7 +87,7 @@ kpb::db::PackageRecord installed(const TestRoot& root, const std::string& name) 
 mode_t mode_of(const std::filesystem::path& path) {
     struct stat status{};
     REQUIRE(::lstat(path.c_str(), &status) == 0);
-    return status.st_mode & 07777;
+    return status.st_mode & 07777U;
 }
 
 } // namespace
@@ -418,7 +418,7 @@ TEST_CASE("without bash in the root, .INSTALL is skipped with a warning (D115)",
 }
 
 TEST_CASE(".INSTALL functions and hooks run in the root (D115)", "[integration]") {
-    TestRoot root;
+    const TestRoot root;
     root.provide_bash();
 
     TestPackage package = package_with("tool", {"usr/bin/tool"});
@@ -446,7 +446,7 @@ TEST_CASE(".INSTALL functions and hooks run in the root (D115)", "[integration]"
 
 TEST_CASE("a failing pre_install stops the transaction and marks it failed (D17)",
           "[integration]") {
-    TestRoot root;
+    const TestRoot root;
     root.provide_bash();
     TestPackage package = package_with("tool", {"usr/bin/tool"});
     package.install_script = "pre_install() { return 1; }\n";

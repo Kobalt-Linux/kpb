@@ -2,17 +2,16 @@
 #include "hooks/hook_runner.hpp"
 
 #include <algorithm>
-#include <array>
 #include <optional>
 #include <system_error>
+#include <vector>
 
 #include "process/process_runner.hpp"
+#include "process/system_environment.hpp"
 
 namespace kpb::hooks {
 
 namespace {
-
-const std::array<std::string, 1> hook_environment = {"PATH=/usr/bin:/usr/sbin"};
 
 bool is_system_root(const std::filesystem::path& root) {
     return root.lexically_normal() == "/";
@@ -57,13 +56,14 @@ core::Expected<HookRunResult> run_hook(const Hook& hook, std::span<const std::st
         return result;
     }
 
+    const std::vector<std::string> environment = process::system_environment();
     const std::string input = hook.needs_targets ? one_per_line(targets) : std::string{};
     const process::ProcessOptions options{
         .arguments = hook.command,
         .root = is_system_root(context.root) ? std::nullopt
                                              : std::optional<std::filesystem::path>(context.root),
         .working_directory = "/",
-        .environment = hook_environment,
+        .environment = environment,
         .standard_input =
             hook.needs_targets ? std::optional<std::string_view>(input) : std::nullopt};
 
