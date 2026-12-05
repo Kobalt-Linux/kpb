@@ -138,6 +138,13 @@ enum class ErrorCode : std::uint8_t {
     RecipeChecksumCount,          ///< Params: number of sources, number of sha256sums.
     RecipeMissingPackageFunction, ///< package() is the one phase every KPBUILD must define.
     RecipeArchitectureMismatch,   ///< D122. Params: machine.
+
+    // fetch module (D123-D125)
+    SourceHashMismatch,   ///< Params: source name, file checked.
+    SourceDownloadFailed, ///< Params: URL, reason given by the downloader.
+
+    // build module (docs/spec/kpbuild.md, D126-D132)
+    SourceExtractionFailed, ///< Params: source name, libarchive message or bad entry path.
 };
 
 } // namespace kpb::core

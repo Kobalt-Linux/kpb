@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "recipe/recipe_validation.hpp"
+
 #include <fstream>
 #include <string>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "recipe/recipe_validation.hpp"
 #include "temporary_directory.hpp"
 
 using kpb::core::ErrorCode;
@@ -29,12 +30,9 @@ class ValidationTest {
 public:
     ValidationTest() {
         std::ofstream(directory_.path() / "zlib.install") << "post_install() { :; }\n";
-        dump_.variables = {{"pkgname", text("zlib")},
-                           {"pkgver", text("1.3.1")},
-                           {"pkgrel", text("1")},
-                           {"pkgdesc", text("Compression library")},
-                           {"license", array({"Zlib"})},
-                           {"arch", array({"x86_64", "aarch64"})}};
+        dump_.variables = {{"pkgname", text("zlib")},    {"pkgver", text("1.3.1")},
+                           {"pkgrel", text("1")},        {"pkgdesc", text("Compression library")},
+                           {"license", array({"Zlib"})}, {"arch", array({"x86_64", "aarch64"})}};
         dump_.functions = {"package"};
     }
 

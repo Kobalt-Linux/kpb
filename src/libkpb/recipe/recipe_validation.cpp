@@ -64,8 +64,7 @@ public:
     }
 
     /// An array that may be absent or empty.
-    [[nodiscard]] core::Expected<std::span<const std::string>>
-    array(std::string_view name) const {
+    [[nodiscard]] core::Expected<std::span<const std::string>> array(std::string_view name) const {
         const auto found = dump_.variables.find(name);
         if (found == dump_.variables.end()) {
             return std::span<const std::string>{};
@@ -197,9 +196,9 @@ read_optdepends(const Variables& variables) {
 }
 
 /// Each value must pass `rule`; the result is a copy of the array.
-core::Expected<std::vector<std::string>> read_checked(core::Expected<std::span<const std::string>> values,
-                                                      std::string_view name,
-                                                      bool (*rule)(std::string_view) noexcept) {
+core::Expected<std::vector<std::string>>
+read_checked(core::Expected<std::span<const std::string>> values, std::string_view name,
+             bool (*rule)(std::string_view) noexcept) {
     if (!values) {
         return std::unexpected(values.error());
     }
@@ -213,8 +212,8 @@ core::Expected<std::vector<std::string>> read_checked(core::Expected<std::span<c
 
 /// "any" alone, or a list that includes the machine (D122).
 core::Expected<std::string> read_arch(const Variables& variables, std::string_view machine) {
-    const auto values = read_checked(variables.required_array("arch"), "arch",
-                                     package::is_valid_arch);
+    const auto values =
+        read_checked(variables.required_array("arch"), "arch", package::is_valid_arch);
     if (!values) {
         return std::unexpected(values.error());
     }
@@ -269,7 +268,8 @@ core::Expected<RecipeFunctions> read_functions(const RecipeDump& dump) {
 /// reads as a list of fields.
 class FirstError {
 public:
-    template <typename T> T take(core::Expected<T> value) {
+    template <typename T>
+    T take(core::Expected<T> value) {
         if (!value) {
             if (!error_) {
                 error_ = std::move(value.error());
@@ -318,8 +318,8 @@ core::Expected<Recipe> validate_recipe(const RecipeDump& dump, const RecipeConte
         .provides = errors.take(read_provides(variables)),
         .conflicts = errors.take(read_constraints(variables, "conflicts")),
         .replaces = errors.take(read_constraints(variables, "replaces")),
-        .backups = errors.take(read_checked(variables.array("backup"), "backup",
-                                            package::is_valid_package_path)),
+        .backups = errors.take(
+            read_checked(variables.array("backup"), "backup", package::is_valid_package_path)),
         .sources = errors.take(read_source_lists(variables, context.recipe_directory)),
         .options = errors.take(variables.array("options").and_then(read_options)),
         .install = errors.take(read_install(variables, context.recipe_directory)),

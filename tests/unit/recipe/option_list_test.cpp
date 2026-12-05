@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "recipe/option_list.hpp"
+
 #include <string>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
-
-#include "recipe/option_list.hpp"
 
 using kpb::core::ErrorCode;
 using kpb::recipe::read_options;

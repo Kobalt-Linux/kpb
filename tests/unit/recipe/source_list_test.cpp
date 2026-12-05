@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "recipe/source_list.hpp"
+
 #include <fstream>
 #include <string>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "recipe/source_list.hpp"
 #include "temporary_directory.hpp"
 
 using kpb::core::ErrorCode;
@@ -34,8 +35,9 @@ class SourceTest {
 public:
     SourceTest() { std::ofstream(directory_.path() / "fix.patch") << "patch\n"; }
 
-    [[nodiscard]] auto read(const std::vector<std::string>& sources, const std::vector<std::string>& sums,
-              const std::vector<std::string>& noextract = {}) const {
+    [[nodiscard]] auto read(const std::vector<std::string>& sources,
+                            const std::vector<std::string>& sums,
+                            const std::vector<std::string>& noextract = {}) const {
         return read_sources({.sources = sources, .sha256sums = sums, .noextract = noextract},
                             directory_.path());
     }
@@ -104,4 +106,16 @@ TEST_CASE("noextract must name a source", "[recipe]") {
     const SourceTest test;
     CHECK(test.read({"fix.patch"}, {hash_a()}, {"other.tar.gz"}).error().code() ==
           ErrorCode::RecipeInvalidValue);
+}
+
+TEST_CASE("a local source that is a symlink is refused", "[recipe]") {
+    const kpb::tests::TemporaryDirectory directory;
+    std::ofstream(directory.path() / "fix.patch") << "patch\n";
+    std::filesystem::create_symlink("fix.patch", directory.path() / "link.patch");
+    const std::vector<std::string> sources = {"link.patch"};
+    const std::vector<std::string> sums = {hash_a()};
+    const auto read =
+        read_sources({.sources = sources, .sha256sums = sums, .noextract = {}}, directory.path());
+    REQUIRE_FALSE(read);
+    CHECK(read.error().code() == ErrorCode::RecipeMissingFile);
 }

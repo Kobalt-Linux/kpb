@@ -13,6 +13,7 @@ add_executable(kpb_unit_tests
     unit/accounts/account_setup_test.cpp
     unit/accounts/sysusers_application_test.cpp
     unit/accounts/sysusers_parser_test.cpp
+    unit/build/source_preparation_test.cpp
     unit/core/account_name_test.cpp
     unit/core/hex_test.cpp
     unit/core/number_parsing_test.cpp
@@ -26,6 +27,7 @@ add_executable(kpb_unit_tests
     unit/hooks/hook_matching_test.cpp
     unit/hooks/hook_parser_test.cpp
     unit/hooks/hook_runner_test.cpp
+    unit/fetch/source_fetcher_test.cpp
     unit/db/database_directory_test.cpp
     unit/db/database_test.cpp
     unit/db/package_store_test.cpp

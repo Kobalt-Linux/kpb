@@ -28,8 +28,7 @@ struct Location {
 
 bool is_url(std::string_view text) noexcept {
     const auto separator = text.find(scheme_separator);
-    if (separator == std::string_view::npos ||
-        separator + scheme_separator.size() == text.size()) {
+    if (separator == std::string_view::npos || separator + scheme_separator.size() == text.size()) {
         return false;
     }
     const std::string_view scheme = text.substr(0, separator);
@@ -114,9 +113,9 @@ core::Expected<void> mark_not_extracted(std::vector<SourceEntry>& sources,
 core::Expected<std::vector<SourceEntry>>
 read_sources(const SourceLists& lists, const std::filesystem::path& recipe_directory) {
     if (lists.sources.size() != lists.sha256sums.size()) {
-        return std::unexpected(core::Error(core::ErrorCode::RecipeChecksumCount,
-                                           {std::to_string(lists.sources.size()),
-                                            std::to_string(lists.sha256sums.size())}));
+        return std::unexpected(core::Error(
+            core::ErrorCode::RecipeChecksumCount,
+            {std::to_string(lists.sources.size()), std::to_string(lists.sha256sums.size())}));
     }
 
     std::vector<SourceEntry> sources;

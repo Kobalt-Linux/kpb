@@ -21,6 +21,8 @@ add_library(libkpb STATIC
     accounts/system_id_ranges.cpp
     accounts/sysusers_application.cpp
     accounts/sysusers_parser.cpp
+    build/source_archive.cpp
+    build/source_preparation.cpp
     core/account_name.cpp
     core/error.cpp
     core/hex.cpp
@@ -42,6 +44,8 @@ add_library(libkpb STATIC
     db/sqlite_statement.cpp
     db/transaction_lock.cpp
     db/transaction_log.cpp
+    fetch/file_checksum.cpp
+    fetch/source_fetcher.cpp
     fs/atomic_write.cpp
     fs/extended_attributes.cpp
     fs/file_descriptor.cpp

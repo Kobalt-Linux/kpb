@@ -34,8 +34,8 @@ core::Expected<std::string> run_dump(const RecipeReadRequest& request) {
 
 core::Expected<Recipe> read_recipe(const RecipeReadRequest& request) {
     return run_dump(request).and_then(parse_recipe_dump).and_then([&](const RecipeDump& dump) {
-        return validate_recipe(dump, {.recipe_directory = request.recipe_directory,
-                                      .machine = request.machine});
+        return validate_recipe(
+            dump, {.recipe_directory = request.recipe_directory, .machine = request.machine});
     });
 }
 

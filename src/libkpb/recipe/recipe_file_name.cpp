@@ -15,7 +15,8 @@ bool is_plain_file_name(std::string_view name) noexcept {
 bool is_recipe_file(const std::filesystem::path& recipe_directory, std::string_view name) {
     std::error_code error;
     return is_plain_file_name(name) &&
-           std::filesystem::is_regular_file(recipe_directory / name, error);
+           std::filesystem::is_regular_file(
+               std::filesystem::symlink_status(recipe_directory / name, error));
 }
 
 } // namespace kpb::recipe

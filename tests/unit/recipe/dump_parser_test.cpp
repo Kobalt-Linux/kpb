@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "recipe/dump_parser.hpp"
+
 #include <string>
 #include <string_view>
 
 #include <catch2/catch_test_macros.hpp>
-
-#include "recipe/dump_parser.hpp"
 
 using kpb::core::ErrorCode;
 using kpb::recipe::parse_recipe_dump;
@@ -28,9 +28,9 @@ bool is_invalid(const std::string& output) {
 } // namespace
 
 TEST_CASE("strings, arrays and functions are read from the dump (D119)", "[recipe]") {
-    const auto dump = parse_recipe_dump(items({"pkgname", "-", "zlib", "depends", "2", "glibc",
-                                               "a b", "noextract", "0", "functions", "2", "build",
-                                               "package"}));
+    const auto dump =
+        parse_recipe_dump(items({"pkgname", "-", "zlib", "depends", "2", "glibc", "a b",
+                                 "noextract", "0", "functions", "2", "build", "package"}));
     REQUIRE(dump);
     CHECK_FALSE(dump->variables.at("pkgname").is_array);
     CHECK(dump->variables.at("pkgname").values == std::vector<std::string>{"zlib"});

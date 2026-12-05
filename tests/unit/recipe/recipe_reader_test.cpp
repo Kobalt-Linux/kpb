@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "recipe/recipe_reader.hpp"
+
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -7,7 +9,6 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "recipe/recipe_reader.hpp"
 #include "temporary_directory.hpp"
 
 using kpb::core::ErrorCode;
