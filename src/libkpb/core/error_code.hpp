@@ -126,6 +126,18 @@ enum class ErrorCode : std::uint8_t {
     FileRemoveFailed,     ///< Params: path, errno.
     FileAttributesFailed, ///< chown, chmod or capabilities. Params: path, errno.
     SyncFailed,           ///< syncfs (D112). Params: root, errno.
+
+    // recipe module (docs/spec/kpbuild.md, D119-D122)
+    RecipeSourceFailed,           ///< bash could not source the KPBUILD. Params: KPBUILD file.
+    RecipeInvalidDump,            ///< kpbuild-dump wrote something unexpected.
+    RecipeMissingVariable,        ///< Params: variable.
+    RecipeWrongType,              ///< Params: variable, "string" or "array" (what it must be).
+    RecipeInvalidValue,           ///< Params: variable, value.
+    RecipeDuplicateValue,         ///< Params: variable, value.
+    RecipeMissingFile,            ///< Not a file of the recipe directory. Params: variable, name.
+    RecipeChecksumCount,          ///< Params: number of sources, number of sha256sums.
+    RecipeMissingPackageFunction, ///< package() is the one phase every KPBUILD must define.
+    RecipeArchitectureMismatch,   ///< D122. Params: machine.
 };
 
 } // namespace kpb::core

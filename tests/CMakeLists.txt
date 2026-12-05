@@ -43,6 +43,12 @@ add_executable(kpb_unit_tests
     unit/package/post_processing_test.cpp
     unit/process/command_test.cpp
     unit/process/process_runner_test.cpp
+    unit/recipe/attribute_list_test.cpp
+    unit/recipe/dump_parser_test.cpp
+    unit/recipe/option_list_test.cpp
+    unit/recipe/recipe_reader_test.cpp
+    unit/recipe/recipe_validation_test.cpp
+    unit/recipe/source_list_test.cpp
     unit/transaction/backup_decision_test.cpp
     unit/transaction/package_inspection_test.cpp
     unit/transaction/package_order_test.cpp
@@ -56,6 +62,8 @@ add_executable(kpb_unit_tests
 )
 
 target_include_directories(kpb_unit_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")
+# The bash helpers are run from the source tree.
+target_compile_definitions(kpb_unit_tests PRIVATE KPB_SOURCE_LIBEXEC_DIR="${PROJECT_SOURCE_DIR}/libexec")
 
 target_link_libraries(kpb_unit_tests
     PRIVATE libkpb kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)

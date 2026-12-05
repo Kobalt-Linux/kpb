@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Reads a KPBUILD for KPB (docs/arquitetura.md, section 2.1; D119, D120). KPB runs
+# it in a clean environment, from the recipe directory:
+#
+#   kpbuild-dump <KPBUILD>
+#
+# Standard output carries one record for each variable of the KPBUILD format that
+# the recipe sets, then the phase functions it defines. Every item ends with NUL:
+#
+#   name NUL - NUL value NUL                a string
+#   name NUL count NUL value NUL ...        an array of count values
+#   functions NUL count NUL name NUL ...    the phase functions that exist
+#
+# Whatever the KPBUILD prints goes to standard error.
+
+# The KPBUILD's own output must not mix with the records.
+exec 3>&1 1>&2
+
+# shellcheck disable=SC1090 # the recipe is only known at run time
+if ! source "$1"; then
+    exit 1
+fi
+
+# Everything below comes after the source, so the recipe cannot replace it.
+set -uo pipefail
+
+kpbuild_dump_emit() {
+    printf '%s\0' "$@" >&3
+}
+
+kpbuild_dump_variable() {
+    # The attributes, as in "declare -a name=..." ("--" for a plain string).
+    local kpbuild_dump_attributes
+    kpbuild_dump_attributes=$(declare -p "$1")
+    kpbuild_dump_attributes=${kpbuild_dump_attributes#declare -}
+    kpbuild_dump_attributes=${kpbuild_dump_attributes%% *}
+
+    local -n kpbuild_dump_value=$1
+    if [[ $kpbuild_dump_attributes == *[aA]* ]]; then
+        kpbuild_dump_emit "$1" "${#kpbuild_dump_value[@]}" "${kpbuild_dump_value[@]}"
+    else
+        kpbuild_dump_emit "$1" - "${kpbuild_dump_value-}"
+    fi
+}
+
+for kpbuild_dump_name in pkgname pkgver pkgrel epoch pkgdesc url install \
+    license arch depends makedepends checkdepends optdepends provides conflicts \
+    replaces backup source noextract sha256sums options attrs; do
+    if declare -p "$kpbuild_dump_name" >/dev/null 2>&1; then
+        kpbuild_dump_variable "$kpbuild_dump_name"
+    fi
+done
+
+kpbuild_dump_functions=()
+for kpbuild_dump_name in prepare build check package; do
+    if declare -F "$kpbuild_dump_name" >/dev/null; then
+        kpbuild_dump_functions+=("$kpbuild_dump_name")
+    fi
+done
+kpbuild_dump_emit functions "${#kpbuild_dump_functions[@]}" "${kpbuild_dump_functions[@]}"

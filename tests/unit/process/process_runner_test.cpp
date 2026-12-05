@@ -89,3 +89,17 @@ TEST_CASE("a chroot without privileges cannot start", "[process]") {
     options.root = root.path();
     CHECK(run_process(options).error().code() == ErrorCode::ProcessStartFailed);
 }
+
+TEST_CASE("standard output can be collected", "[process]") {
+    const std::array<std::string, 3> command = {"/bin/sh", "-c", R"(printf 'a\0b'; echo x >&2)"};
+    const auto output = kpb::process::run_process_for_output(shell(command));
+    REQUIRE(output);
+    CHECK(*output == std::string("a\0b", 3));
+}
+
+TEST_CASE("collecting output still reports a failing program", "[process]") {
+    const std::array<std::string, 3> command = {"/bin/sh", "-c", "echo partial; exit 4"};
+    const auto output = kpb::process::run_process_for_output(shell(command));
+    REQUIRE_FALSE(output);
+    CHECK(output.error().code() == ErrorCode::ProcessFailed);
+}

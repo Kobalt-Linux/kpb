@@ -65,6 +65,10 @@ package() {
 | `install` | string | não | Nome de um arquivo do diretório da receita (ex.: `zlib.install`), empacotado como `.INSTALL` ([formato](pacote.md#scripts-de-instalação-install)) |
 | `attrs` | array | não | Dono, modo e capabilities de caminhos ([abaixo](#donos-modos-e-capabilities)) |
 
+Uma variável do tipo errado (string no lugar de array ou o contrário) é erro (D121). O
+`arch` gravado no pacote é `any`, que não pode vir junto de outra arquitetura, ou a
+máquina que constrói, que precisa estar na lista (D122).
+
 ## Fluxo do build
 
 1. **Como root** (ou como o usuário que chamou): cria o `<builddir>` (arquitetura, 2.4),
@@ -105,7 +109,7 @@ subshell, a partir de `$srcdir`, com `set -e` e **`umask 0022`**:
 | `startdir` | `<builddir>/recipe`, a cópia do diretório da receita (D14) |
 | `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `MAKEFLAGS` | Vindos de `build.conf` |
 | `CARCH` | Arquitetura alvo |
-| `SOURCE_DATE_EPOCH` | Instante de início do build. Também vira o `builddate` e o teto dos mtimes do tar |
+| `SOURCE_DATE_EPOCH` | O de quem chamou, se definido; senão, o instante de início do build (D129). Também vira o `builddate` e o teto dos mtimes do tar |
 
 O ambiente começa limpo. Somente `PATH`, `LANG`/`LC_*` e as variáveis acima
 são repassadas.
@@ -181,7 +185,11 @@ cada binário privilegiado da distribuição fica visível numa linha de receita
 - A extração automática cobre `.tar.*`, `.tgz` e `.zip`, exceto o que estiver em
   `noextract`. Patches são aplicados em `prepare()` pelo autor; não há aplicação automática.
 - Fontes VCS (`git+https://...#tag=v1.0`) ficam para o futuro (D19).
-- Fontes ficam em cache no `SRCDEST` (D35), indexadas pelo hash.
+- Fontes ficam em cache no `SRCDEST` (D35), indexadas pelo hash: `SRCDEST/<sha256>/<nome>` (D124).
+- O nome de uma fonte é o dado em `nome::url`, o último componente do caminho da URL ou o
+  nome do arquivo local, que precisa ser um nome simples, sem `/` (D123). Downloads usam
+  `https`, `http` ou `ftp` (D125).
+- Cada fonte ganha um symlink em `$srcdir/<nome>`, além da extração (D126).
 
 ## Fora do 1º marco
 

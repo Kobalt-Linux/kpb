@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <string>
+
 #include "core/expected.hpp"
 #include "process/process_options.hpp"
 
@@ -14,5 +16,10 @@ namespace kpb::process {
 /// failed chroot or chdir), ProcessFailed on a non-zero exit status and
 /// ProcessKilled if a signal ends it.
 [[nodiscard]] core::Expected<void> run_process(const ProcessOptions& options);
+
+/// Like run_process(), but returns what the program writes to standard output.
+/// Standard error is still inherited. `standard_input` must not be set, which
+/// keeps the two pipes from blocking each other.
+[[nodiscard]] core::Expected<std::string> run_process_for_output(const ProcessOptions& options);
 
 } // namespace kpb::process

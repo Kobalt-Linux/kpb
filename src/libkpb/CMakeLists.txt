@@ -74,6 +74,14 @@ add_library(libkpb STATIC
     process/command.cpp
     process/process_runner.cpp
     process/system_environment.cpp
+    recipe/attribute_list.cpp
+    recipe/dump_parser.cpp
+    recipe/option_list.cpp
+    recipe/recipe_errors.cpp
+    recipe/recipe_file_name.cpp
+    recipe/recipe_reader.cpp
+    recipe/recipe_validation.cpp
+    recipe/source_list.cpp
     transaction/backup_decision.cpp
     transaction/dependency_check.cpp
     transaction/dependency_view.cpp

@@ -121,6 +121,20 @@
 | D116 | 2026-12-02 | **Ordem dos pacotes:** a instalação segue a ordem de dependência (dependências primeiro), a remoção a inversa. Ciclos e empates seguem a ordem da linha de comando. |
 | D117 | 2026-12-02 | **Remoção de arquivo ausente:** um arquivo do pacote que já não existe no disco é ignorado sem aviso. |
 | D118 | 2026-12-02 | **Avisos de D18 e D30 uma vez só:** o próximo comando que escreve avisa sobre transações `running` interrompidas e hooks `pending`, e então os marca como `failed`. O histórico guarda o registro. |
+| D119 | 2026-12-04 | **Saída do `kpbuild-dump`:** itens terminados em NUL. Uma string é `nome - valor`, um array é `nome <quantidade> valores…`, e as funções de fase definidas vêm num registro `functions <quantidade> nomes…`. Variáveis não definidas são omitidas. A saída do próprio KPBUILD vai para a saída de erro. |
+| D120 | 2026-12-04 | **Ambiente do `kpbuild-dump`:** o mesmo ambiente limpo das fases (`PATH`, `LANG`/`LC_*`, `CARCH`, `startdir`), sem `srcdir`, `pkgdir` nem as flags de compilação, com cwd em `<builddir>/recipe`. Um KPBUILD que o bash não consegue carregar (inclusive um que termina com status diferente de zero) é erro. |
+| D121 | 2026-12-04 | **Validações do KPBUILD:** são erro uma variável do tipo errado (string onde se espera array ou o contrário), uma opção desconhecida ou repetida em `options` (inclusive `strip` e `!strip`), `optdepends` fora de `nome: motivo`, número de `sha256sums` diferente do de `source`, `noextract` com nome que não está em `source`, arquivo de `install` ausente na receita e duas fontes com o mesmo nome. |
+| D122 | 2026-12-04 | **`arch` do pacote:** `arch=('any')` gera `any`, e `any` não pode vir junto de outra arquitetura. Nos outros casos, a lista precisa conter a máquina (`uname -m`, como na D104), que é a arquitetura gravada no pacote. |
+| D123 | 2026-12-04 | **Nome das fontes:** `nome::url` usa o nome dado; uma URL usa o último componente do caminho, sem query nem fragmento; uma fonte local é um nome simples de arquivo da receita, sem `/` e sem `..`. Só downloads podem ser renomeados. |
+| D124 | 2026-12-04 | **Cache de fontes:** `SRCDEST/<sha256>/<nome>`. O download vai para um `.part`, o hash é conferido e só então o arquivo é renomeado. Um arquivo já presente no cache é reaproveitado sem rede. |
+| D125 | 2026-12-04 | **Protocolos de download:** `https`, `http` e `ftp`, via libcurl, seguindo redirecionamentos. A integridade vem do `sha256sums`. |
+| D126 | 2026-12-04 | **Fontes em `$srcdir`:** como no makepkg, cada fonte (local ou baixada) ganha um symlink em `$srcdir/<nome>`, e as que não estão em `noextract` também são extraídas ali. |
+| D127 | 2026-12-04 | **`fetch` em duas etapas:** primeiro fontes locais e cache; depois downloads com libcurl. |
+| D128 | 2026-12-04 | **Configuração do build:** o módulo `build` recebe uma estrutura com flags, `BUILDDIR`, `PKGDEST`, `SRCDEST`, `PACKAGER`, nível do zstd e opções padrão, sem ler arquivo. O formato do `build.conf` e do `kpb.conf` será proposto junto com os módulos `config` e `cli`. |
+| D129 | 2026-12-04 | **`SOURCE_DATE_EPOCH` de quem chamou:** se já estiver definido (builds reprodutíveis), é respeitado. Senão, vale o instante de início do build. |
+| D130 | 2026-12-04 | **Build e `--root`:** as verificações de `depends`, `makedepends` e `checkdepends`, o aviso de `NEEDED` (D37) e o de donos (D32) consultam o banco do sistema que constrói (`/`). O `--root` vale só para o `--install`. |
+| D131 | 2026-12-04 | **Cópia da receita:** symlinks são copiados como symlinks, sem seguir o alvo; arquivos especiais (FIFO, dispositivo, socket) são erro; a cópia passa a pertencer a quem executa o build. |
+| D132 | 2026-12-04 | **Log do build:** o `build.log` guarda a saída (stdout e stderr) do `kpbuild-dump` e das fases, que também aparece no terminal. Os avisos do KPB saem como códigos para a CLI traduzir e não vão para o log. |
 
 ## Em aberto
 

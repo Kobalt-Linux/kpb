@@ -67,8 +67,8 @@ Não existe um módulo `util` genérico. As regras de organização e de frontei
 
 O KPBUILD é um script bash. O KPB **não interpreta bash em C++**. Em vez disso, ele roda um
 script auxiliar (`libexec/kpb/kpbuild-dump`) que faz `source` do KPBUILD num ambiente
-limpo e imprime os campos num formato estruturado e fácil de analisar (um campo por
-linha, com valores separados por NUL). O C++ lê essa saída e valida os campos.
+limpo e imprime os campos num formato estruturado e fácil de analisar (itens
+terminados em NUL, D119). O C++ lê essa saída e valida os campos.
 
 As fases (`prepare`, `build`, `check`, `package`) rodam pelo auxiliar
 `libexec/kpb/kpbuild-run`, que recebe o nome da fase e as variáveis de ambiente.

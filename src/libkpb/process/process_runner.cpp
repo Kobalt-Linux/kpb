@@ -66,9 +66,15 @@ std::optional<Pipe> make_pipe() {
     return Pipe{.read_end = fs::FileDescriptor(ends[0]), .write_end = fs::FileDescriptor(ends[1])};
 }
 
+/// The pipes that replace the child's standard input and output, if any.
+struct ChildPipes {
+    const Pipe* input = nullptr;
+    const Pipe* output = nullptr;
+};
+
 /// The child side. Only async-signal-safe calls from here to execve().
 [[noreturn]] void run_child(const ProcessOptions& options, ExecArguments& prepared,
-                            const Pipe* input, int error_report) {
+                            ChildPipes pipes, int error_report) {
     const auto report = [error_report](int error_number) {
         [[maybe_unused]] const auto written =
             ::write(error_report, &error_number, sizeof(error_number));
@@ -81,7 +87,10 @@ std::optional<Pipe> make_pipe() {
     if (::chdir(options.working_directory.c_str()) != 0) {
         report(errno);
     }
-    if (input != nullptr && ::dup2(input->read_end.get(), STDIN_FILENO) < 0) {
+    if (pipes.input != nullptr && ::dup2(pipes.input->read_end.get(), STDIN_FILENO) < 0) {
+        report(errno);
+    }
+    if (pipes.output != nullptr && ::dup2(pipes.output->write_end.get(), STDOUT_FILENO) < 0) {
         report(errno);
     }
     ::execve(prepared.argv.front(), prepared.argv.data(), prepared.envp.data());
@@ -115,6 +124,25 @@ void feed_input(int descriptor, std::string_view data) {
     ::pthread_sigmask(SIG_SETMASK, &previous, nullptr);
 }
 
+/// Reads everything until end-of-file.
+std::optional<std::string> read_all(int descriptor) {
+    std::string collected;
+    std::array<char, 4096> buffer{};
+    while (true) {
+        const ssize_t got = ::read(descriptor, buffer.data(), buffer.size());
+        if (got == 0) {
+            return collected;
+        }
+        if (got < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return std::nullopt;
+        }
+        collected.append(buffer.data(), static_cast<std::size_t>(got));
+    }
+}
+
 core::Expected<void> wait_for(pid_t child, const std::string& program) {
     int status = 0;
     while (::waitpid(child, &status, 0) < 0) {
@@ -131,10 +159,9 @@ core::Expected<void> wait_for(pid_t child, const std::string& program) {
     return {};
 }
 
-} // namespace
-
-core::Expected<void> run_process(const ProcessOptions& options) {
-    if (options.arguments.empty()) {
+/// Runs the program; with `output`, its standard output is collected there.
+core::Expected<void> run(const ProcessOptions& options, std::string* output) {
+    if (options.arguments.empty() || (output != nullptr && options.standard_input)) {
         return failure(core::ErrorCode::ProcessStartFailed, {}, EINVAL);
     }
     const std::string& program = options.arguments.front();
@@ -142,7 +169,8 @@ core::Expected<void> run_process(const ProcessOptions& options) {
     ExecArguments prepared = prepare(options);
     auto errors = make_pipe();
     std::optional<Pipe> input = options.standard_input ? make_pipe() : std::nullopt;
-    if (!errors || (options.standard_input && !input)) {
+    std::optional<Pipe> collected = output != nullptr ? make_pipe() : std::nullopt;
+    if (!errors || (options.standard_input && !input) || (output != nullptr && !collected)) {
         return failure(core::ErrorCode::ProcessStartFailed, program, errno);
     }
 
@@ -151,7 +179,9 @@ core::Expected<void> run_process(const ProcessOptions& options) {
         return failure(core::ErrorCode::ProcessStartFailed, program, errno);
     }
     if (child == 0) {
-        run_child(options, prepared, input ? &*input : nullptr, errors->write_end.get());
+        run_child(options, prepared,
+                  {.input = input ? &*input : nullptr, .output = collected ? &*collected : nullptr},
+                  errors->write_end.get());
     }
 
     // Parent: close the child's ends so that reads see end-of-file.
@@ -168,7 +198,36 @@ core::Expected<void> run_process(const ProcessOptions& options) {
         [[maybe_unused]] const auto ended = wait_for(child, program);
         return failure(core::ErrorCode::ProcessStartFailed, program, child_error);
     }
+
+    if (collected) {
+        collected->write_end = fs::FileDescriptor();
+        auto text = read_all(collected->read_end.get());
+        const int read_error = errno;
+        auto ended = wait_for(child, program);
+        if (!ended) {
+            return ended;
+        }
+        if (!text) {
+            return failure(core::ErrorCode::ProcessFailed, program, read_error);
+        }
+        *output = std::move(*text);
+        return {};
+    }
     return wait_for(child, program);
+}
+
+} // namespace
+
+core::Expected<void> run_process(const ProcessOptions& options) {
+    return run(options, nullptr);
+}
+
+core::Expected<std::string> run_process_for_output(const ProcessOptions& options) {
+    std::string output;
+    if (auto ran = run(options, &output); !ran) {
+        return std::unexpected(ran.error());
+    }
+    return output;
 }
 
 } // namespace kpb::process
