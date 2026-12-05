@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "fetch/source_fetcher.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -8,7 +10,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "core/hex.hpp"
-#include "fetch/source_fetcher.hpp"
 #include "temporary_directory.hpp"
 
 using kpb::core::ErrorCode;
@@ -53,9 +54,9 @@ public:
     }
 
     auto fetch(const std::vector<SourceEntry>& sources) {
-        const kpb::fetch::Downloader download = [this](const std::string& /*url*/,
-                                                       const std::filesystem::path& destination)
-            -> kpb::core::Expected<void> {
+        const kpb::fetch::Downloader download =
+            [this](const std::string& /*url*/,
+                   const std::filesystem::path& destination) -> kpb::core::Expected<void> {
             ++downloads;
             write(destination, served);
             return {};

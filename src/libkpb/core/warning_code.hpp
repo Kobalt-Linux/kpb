@@ -14,6 +14,11 @@ enum class WarningCode : std::uint8_t {
     BuildDirectoryReference,    ///< A file embeds the <builddir> path. Params: path.
     FixedPathLibrary,           ///< A NEEDED with "/", left out of so: (D92). Params: path, needed.
 
+    // build module
+    UnprovidedLibrary,    ///< No installed package provides it (D37). Params: so: name.
+    UnknownAccountOrigin, ///< attrs names an account of unknown origin (D32). Params: path,
+                          ///< account.
+
     // hooks module (D56)
     HookUntrusted,         ///< Not owned by root, or writable by others. Params: path.
     HookInvalidIgnored,    ///< Invalid hook that arrived in this transaction. Params: hook file.

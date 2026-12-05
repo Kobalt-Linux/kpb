@@ -35,8 +35,7 @@ core::Expected<void> prepare_sources(std::span<const fetch::FetchedSource> sourc
         if (!source.extract || !is_extractable_archive(source.name)) {
             continue;
         }
-        if (auto extracted = extract_archive(source, source_directory);
-            !extracted) {
+        if (auto extracted = extract_archive(source, source_directory); !extracted) {
             return extracted;
         }
     }

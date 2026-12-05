@@ -36,16 +36,14 @@ core::Expected<void> download_into_cache(const recipe::SourceEntry& source, cons
     std::error_code error;
     std::filesystem::remove(partial, error);
 
-    auto checked = download(url, partial).and_then([&] {
-        return verify(source, partial);
-    });
+    auto checked = download(url, partial).and_then([&] { return verify(source, partial); });
     if (!checked) {
         std::filesystem::remove(partial, error);
         return checked;
     }
     if (::rename(partial.c_str(), cached.c_str()) != 0) {
-        return std::unexpected(
-            core::Error(core::ErrorCode::FileRenameFailed, {cached.string(), std::to_string(errno)}));
+        return std::unexpected(core::Error(core::ErrorCode::FileRenameFailed,
+                                           {cached.string(), std::to_string(errno)}));
     }
     return {};
 }
@@ -90,7 +88,8 @@ core::Expected<std::vector<FetchedSource>> fetch_sources(const FetchRequest& req
         if (!file) {
             return std::unexpected(file.error());
         }
-        fetched.push_back({.name = source.name, .file = std::move(*file), .extract = source.extract});
+        fetched.push_back(
+            {.name = source.name, .file = std::move(*file), .extract = source.extract});
     }
     return fetched;
 }

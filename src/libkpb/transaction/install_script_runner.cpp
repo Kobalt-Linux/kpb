@@ -99,7 +99,8 @@ core::Expected<InstallScriptOutcome> run_install_script(const std::filesystem::p
         .root = is_system_root(root) ? std::nullopt : std::optional<std::filesystem::path>(root),
         .working_directory = "/",
         .environment = environment,
-        .standard_input = std::nullopt};
+        .standard_input = std::nullopt,
+        .log_file = std::nullopt};
     if (auto ran = process::run_process(options); !ran) {
         return std::unexpected(ran.error());
     }

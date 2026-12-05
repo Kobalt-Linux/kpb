@@ -13,6 +13,8 @@ add_executable(kpb_unit_tests
     unit/accounts/account_setup_test.cpp
     unit/accounts/sysusers_application_test.cpp
     unit/accounts/sysusers_parser_test.cpp
+    unit/build/build_result_codec_test.cpp
+    unit/build/recipe_build_test.cpp
     unit/build/source_preparation_test.cpp
     unit/core/account_name_test.cpp
     unit/core/hex_test.cpp
@@ -45,6 +47,7 @@ add_executable(kpb_unit_tests
     unit/package/post_processing_test.cpp
     unit/process/command_test.cpp
     unit/process/process_runner_test.cpp
+    unit/process/user_switch_test.cpp
     unit/recipe/attribute_list_test.cpp
     unit/recipe/dump_parser_test.cpp
     unit/recipe/option_list_test.cpp
@@ -79,11 +82,14 @@ add_executable(kpb_integration_tests
     support/test_archive.cpp
     support/test_package.cpp
     support/test_root.cpp
+    integration/build/recipe_build_test.cpp
     integration/transaction/install_transaction_test.cpp
     integration/transaction/remove_transaction_test.cpp
 )
 
 target_include_directories(kpb_integration_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")
+target_compile_definitions(kpb_integration_tests
+    PRIVATE KPB_SOURCE_LIBEXEC_DIR="${PROJECT_SOURCE_DIR}/libexec")
 
 target_link_libraries(kpb_integration_tests
     PRIVATE libkpb kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)

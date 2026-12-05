@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "build/source_preparation.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -8,7 +10,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "build/source_archive.hpp"
-#include "build/source_preparation.hpp"
 #include "temporary_directory.hpp"
 #include "test_archive.hpp"
 
@@ -86,7 +87,8 @@ TEST_CASE("an archive is extracted into $srcdir", "[build]") {
     CHECK(read(test.srcdir() / "zlib-1.3.1/configure") == "#!/bin/sh\n");
     CHECK(read(test.srcdir() / "zlib-1.3.1/configure.copy") == "#!/bin/sh\n");
     CHECK(std::filesystem::read_symlink(test.srcdir() / "zlib-1.3.1/link") == "/etc/passwd");
-    const auto permissions = std::filesystem::status(test.srcdir() / "zlib-1.3.1/configure").permissions();
+    const auto permissions =
+        std::filesystem::status(test.srcdir() / "zlib-1.3.1/configure").permissions();
     CHECK((permissions & std::filesystem::perms::owner_exec) != std::filesystem::perms::none);
 }
 

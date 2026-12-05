@@ -20,7 +20,8 @@ core::Expected<std::string> run_dump(const RecipeReadRequest& request) {
                                           .root = std::nullopt,
                                           .working_directory = request.recipe_directory,
                                           .environment = request.environment,
-                                          .standard_input = std::nullopt};
+                                          .standard_input = std::nullopt,
+                                          .log_file = request.log_file};
     auto output = process::run_process_for_output(options);
     if (!output && output.error().code() == core::ErrorCode::ProcessFailed) {
         return std::unexpected(

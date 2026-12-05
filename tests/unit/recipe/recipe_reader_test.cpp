@@ -31,7 +31,8 @@ public:
         return read_recipe({.recipe_directory = directory_.path(),
                             .dump_program = program,
                             .environment = environment,
-                            .machine = "x86_64"});
+                            .machine = "x86_64",
+                            .log_file = std::nullopt});
     }
 
 private:

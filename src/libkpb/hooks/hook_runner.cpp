@@ -65,7 +65,8 @@ core::Expected<HookRunResult> run_hook(const Hook& hook, std::span<const std::st
         .working_directory = "/",
         .environment = environment,
         .standard_input =
-            hook.needs_targets ? std::optional<std::string_view>(input) : std::nullopt};
+            hook.needs_targets ? std::optional<std::string_view>(input) : std::nullopt,
+        .log_file = std::nullopt};
 
     if (process::run_process(options)) {
         return result;

@@ -21,6 +21,19 @@ add_library(libkpb STATIC
     accounts/system_id_ranges.cpp
     accounts/sysusers_application.cpp
     accounts/sysusers_parser.cpp
+    build/account_origins.cpp
+    build/build_directory.cpp
+    build/build_environment.cpp
+    build/build_result_codec.cpp
+    build/build_steps.cpp
+    build/installed_packages.cpp
+    build/ownership_handover.cpp
+    build/package_delivery.cpp
+    build/package_metadata.cpp
+    build/package_validation.cpp
+    build/phase_runner.cpp
+    build/recipe_build.cpp
+    build/recipe_copy.cpp
     build/source_archive.cpp
     build/source_preparation.cpp
     core/account_name.cpp
@@ -70,14 +83,17 @@ add_library(libkpb STATIC
     package/manifest_writer.cpp
     package/package_checks.cpp
     package/package_file.cpp
+    package/package_file_name.cpp
     package/package_info_parser.cpp
     package/package_info_writer.cpp
     package/package_root_scanner.cpp
     package/package_writer.cpp
     package/post_processing.cpp
     process/command.cpp
+    process/output_pump.cpp
     process/process_runner.cpp
     process/system_environment.cpp
+    process/user_switch.cpp
     recipe/attribute_list.cpp
     recipe/dump_parser.cpp
     recipe/option_list.cpp

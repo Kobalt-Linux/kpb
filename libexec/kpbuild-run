@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Runs one phase of a KPBUILD for KPB (docs/arquitetura.md, section 2.1). KPB
+# runs it with the environment of the phases, from the recipe directory:
+#
+#   kpbuild-run <KPBUILD> <phase>
+#
+# The phase function runs in a subshell, from $srcdir, with set -e and umask
+# 0022 (docs/spec/kpbuild.md). The exit status is the phase's.
+
+# shellcheck disable=SC1090 # the recipe is only known at run time
+if ! source "$1"; then
+    exit 1
+fi
+
+cd "$srcdir" || exit 1
+umask 0022
+(
+    set -e
+    "$2"
+)

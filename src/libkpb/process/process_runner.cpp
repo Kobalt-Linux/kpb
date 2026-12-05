@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "fs/file_descriptor.hpp"
+#include "process/output_pump.hpp"
 
 namespace kpb::process {
 
@@ -66,10 +67,11 @@ std::optional<Pipe> make_pipe() {
     return Pipe{.read_end = fs::FileDescriptor(ends[0]), .write_end = fs::FileDescriptor(ends[1])};
 }
 
-/// The pipes that replace the child's standard input and output, if any.
+/// The pipes that replace the child's standard streams, if any.
 struct ChildPipes {
     const Pipe* input = nullptr;
-    const Pipe* output = nullptr;
+    const Pipe* output = nullptr; ///< Standard output, collected.
+    const Pipe* logged = nullptr; ///< Standard error, and output if not collected.
 };
 
 /// The child side. Only async-signal-safe calls from here to execve().
@@ -88,6 +90,10 @@ struct ChildPipes {
         report(errno);
     }
     if (pipes.input != nullptr && ::dup2(pipes.input->read_end.get(), STDIN_FILENO) < 0) {
+        report(errno);
+    }
+    if (pipes.logged != nullptr && (::dup2(pipes.logged->write_end.get(), STDERR_FILENO) < 0 ||
+                                    ::dup2(pipes.logged->write_end.get(), STDOUT_FILENO) < 0)) {
         report(errno);
     }
     if (pipes.output != nullptr && ::dup2(pipes.output->write_end.get(), STDOUT_FILENO) < 0) {
@@ -124,25 +130,6 @@ void feed_input(int descriptor, std::string_view data) {
     ::pthread_sigmask(SIG_SETMASK, &previous, nullptr);
 }
 
-/// Reads everything until end-of-file.
-std::optional<std::string> read_all(int descriptor) {
-    std::string collected;
-    std::array<char, 4096> buffer{};
-    while (true) {
-        const ssize_t got = ::read(descriptor, buffer.data(), buffer.size());
-        if (got == 0) {
-            return collected;
-        }
-        if (got < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            return std::nullopt;
-        }
-        collected.append(buffer.data(), static_cast<std::size_t>(got));
-    }
-}
-
 core::Expected<void> wait_for(pid_t child, const std::string& program) {
     int status = 0;
     while (::waitpid(child, &status, 0) < 0) {
@@ -159,18 +146,65 @@ core::Expected<void> wait_for(pid_t child, const std::string& program) {
     return {};
 }
 
+/// The output a parent drains, collected text included. Without pipes to
+/// drain, nothing is read and the text stays empty.
+core::Expected<std::string> drain(const std::optional<Pipe>& collected,
+                                  const std::optional<Pipe>& logged, const ProcessOptions& options,
+                                  const std::string& program) {
+    if (!collected && !logged) {
+        return std::string{};
+    }
+    const auto text = pump_output({.collected = collected ? collected->read_end.get() : -1,
+                                   .logged = logged ? logged->read_end.get() : -1,
+                                   .log_file = options.log_file.value_or(-1)});
+    if (!text) {
+        return failure(core::ErrorCode::ProcessFailed, program, errno);
+    }
+    return *text;
+}
+
+/// The pipes of the child's standard streams; each one only when it is used.
+struct StreamPipes {
+    std::optional<Pipe> input;
+    std::optional<Pipe> collected;
+    std::optional<Pipe> logged;
+};
+
+/// The parent's side after fork(): closes the child's ends of the pipes, so
+/// that reads see end-of-file, and feeds standard input if there is one.
+void finish_parent_setup(Pipe& errors, StreamPipes& streams, const ProcessOptions& options) {
+    errors.write_end = fs::FileDescriptor();
+    for (std::optional<Pipe>* output : {&streams.collected, &streams.logged}) {
+        if (*output) {
+            (*output)->write_end = fs::FileDescriptor();
+        }
+    }
+    if (streams.input) {
+        streams.input->read_end = fs::FileDescriptor();
+        feed_input(streams.input->write_end.get(),
+                   options.standard_input.value_or(std::string_view{}));
+        streams.input->write_end = fs::FileDescriptor();
+    }
+}
+
 /// Runs the program; with `output`, its standard output is collected there.
 core::Expected<void> run(const ProcessOptions& options, std::string* output) {
-    if (options.arguments.empty() || (output != nullptr && options.standard_input)) {
+    const bool drained = output != nullptr || options.log_file.has_value();
+    // Feeding input while draining output could block both sides.
+    if (options.arguments.empty() || (drained && options.standard_input)) {
         return failure(core::ErrorCode::ProcessStartFailed, {}, EINVAL);
     }
     const std::string& program = options.arguments.front();
 
     ExecArguments prepared = prepare(options);
     auto errors = make_pipe();
-    std::optional<Pipe> input = options.standard_input ? make_pipe() : std::nullopt;
-    std::optional<Pipe> collected = output != nullptr ? make_pipe() : std::nullopt;
-    if (!errors || (options.standard_input && !input) || (output != nullptr && !collected)) {
+    StreamPipes streams{
+        .input = options.standard_input ? make_pipe() : std::nullopt,
+        .collected = output != nullptr ? make_pipe() : std::nullopt,
+        .logged = options.log_file ? make_pipe() : std::nullopt,
+    };
+    if (!errors || (options.standard_input && !streams.input) ||
+        (output != nullptr && !streams.collected) || (options.log_file && !streams.logged)) {
         return failure(core::ErrorCode::ProcessStartFailed, program, errno);
     }
 
@@ -180,17 +214,13 @@ core::Expected<void> run(const ProcessOptions& options, std::string* output) {
     }
     if (child == 0) {
         run_child(options, prepared,
-                  {.input = input ? &*input : nullptr, .output = collected ? &*collected : nullptr},
+                  {.input = streams.input ? &*streams.input : nullptr,
+                   .output = streams.collected ? &*streams.collected : nullptr,
+                   .logged = streams.logged ? &*streams.logged : nullptr},
                   errors->write_end.get());
     }
 
-    // Parent: close the child's ends so that reads see end-of-file.
-    errors->write_end = fs::FileDescriptor();
-    if (input) {
-        input->read_end = fs::FileDescriptor();
-        feed_input(input->write_end.get(), *options.standard_input);
-        input->write_end = fs::FileDescriptor();
-    }
+    finish_parent_setup(*errors, streams, options);
 
     int child_error = 0;
     const ssize_t reported = ::read(errors->read_end.get(), &child_error, sizeof(child_error));
@@ -199,21 +229,17 @@ core::Expected<void> run(const ProcessOptions& options, std::string* output) {
         return failure(core::ErrorCode::ProcessStartFailed, program, child_error);
     }
 
-    if (collected) {
-        collected->write_end = fs::FileDescriptor();
-        auto text = read_all(collected->read_end.get());
-        const int read_error = errno;
-        auto ended = wait_for(child, program);
-        if (!ended) {
-            return ended;
-        }
-        if (!text) {
-            return failure(core::ErrorCode::ProcessFailed, program, read_error);
-        }
-        *output = std::move(*text);
-        return {};
+    auto text = drain(streams.collected, streams.logged, options, program);
+    if (auto ended = wait_for(child, program); !ended) {
+        return ended;
     }
-    return wait_for(child, program);
+    if (!text) {
+        return std::unexpected(text.error());
+    }
+    if (output != nullptr) {
+        *output = std::move(*text);
+    }
+    return {};
 }
 
 } // namespace

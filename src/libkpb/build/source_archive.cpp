@@ -142,7 +142,8 @@ core::Expected<void> extract_archive(const fetch::FetchedSource& source,
     archive_read_support_format_zip(reader.get());
     archive_write_disk_set_options(writer.get(), extract_flags);
 
-    if (archive_read_open_filename(reader.get(), source.file.c_str(), read_block_size) != ARCHIVE_OK) {
+    if (archive_read_open_filename(reader.get(), source.file.c_str(), read_block_size) !=
+        ARCHIVE_OK) {
         return failed(name, reader.get());
     }
     auto extracted = extract_entries(reader.get(), writer.get(), destination, name);

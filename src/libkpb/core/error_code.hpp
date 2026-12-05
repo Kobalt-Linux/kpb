@@ -144,7 +144,16 @@ enum class ErrorCode : std::uint8_t {
     SourceDownloadFailed, ///< Params: URL, reason given by the downloader.
 
     // build module (docs/spec/kpbuild.md, D126-D132)
-    SourceExtractionFailed, ///< Params: source name, libarchive message or bad entry path.
+    SourceExtractionFailed,   ///< Params: source name, libarchive message or bad entry path.
+    BuildDirectoryFailed,     ///< mkdtemp under BUILDDIR failed. Params: BUILDDIR, errno.
+    BuildRecipeSpecialFile,   ///< FIFO, device or socket in the recipe (D131). Params: path.
+    BuildMissingDependencies, ///< Params: every dependency that is not installed.
+    BuildPhaseFailed,         ///< Params: phase function.
+    BuildUserMissing,         ///< The build user does not exist (D14). Params: user.
+    BuildWorkerFailed,        ///< The unprivileged build process died or answered badly.
+
+    // process module: privileges (docs/arquitetura.md, 2.2)
+    PrivilegeDropFailed, ///< Params: errno.
 };
 
 } // namespace kpb::core
