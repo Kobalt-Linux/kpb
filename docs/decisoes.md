@@ -135,6 +135,11 @@
 | D130 | 2026-12-04 | **Build e `--root`:** as verificações de `depends`, `makedepends` e `checkdepends`, o aviso de `NEEDED` (D37) e o de donos (D32) consultam o banco do sistema que constrói (`/`). O `--root` vale só para o `--install`. |
 | D131 | 2026-12-04 | **Cópia da receita:** symlinks são copiados como symlinks, sem seguir o alvo; arquivos especiais (FIFO, dispositivo, socket) são erro; a cópia passa a pertencer a quem executa o build. |
 | D132 | 2026-12-04 | **Log do build:** o `build.log` guarda a saída (stdout e stderr) do `kpbuild-dump` e das fases, que também aparece no terminal. Os avisos do KPB saem como códigos para a CLI traduzir e não vão para o log. |
+| D133 | 2026-12-04 | **Log no `PKGDEST`:** copiado como `<pkgname>-<pkgver>-<pkgrel>-<arch>.log`, ao lado do pacote. |
+| D134 | 2026-12-04 | **Pacote existente no `PKGDEST`:** é substituído. A cópia vai para `<nome>.part` e só é renomeada quando completa. |
+| D135 | 2026-12-04 | **Nome do `<builddir>`:** `kpb-<nome do diretório da receita>.XXXXXX`, ou `kpb-build.XXXXXX` se esse nome não for um nome de pacote válido, porque o `pkgname` só é lido depois do rebaixamento (D48). |
+| D136 | 2026-12-04 | **`SRCDEST` ausente num build como root:** é criado e passa a pertencer ao `kpb-user`. |
+| D137 | 2026-12-04 | **Entrega e limpeza como root:** o pacote é validado na cópia `.part` do `PKGDEST`, que pertence ao root, e não no `<builddir>`, para que um processo do `kpb-user` não troque o arquivo entre a validação e a entrega. O `<builddir>` é esvaziado pelo próprio `kpb-user`, e o root só faz `rmdir` do diretório vazio. |
 
 ## Em aberto
 
