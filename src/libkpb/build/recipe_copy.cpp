@@ -30,9 +30,9 @@ core::Expected<void> refuse_special_files(const std::filesystem::path& recipe_di
         }
     }
     if (error) {
-        return std::unexpected(core::Error(core::ErrorCode::FileReadFailed,
-                                           {recipe_directory.string(),
-                                            std::to_string(error.value())}));
+        return std::unexpected(
+            core::Error(core::ErrorCode::FileReadFailed,
+                        {recipe_directory.string(), std::to_string(error.value())}));
     }
     return {};
 }

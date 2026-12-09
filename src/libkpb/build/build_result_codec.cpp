@@ -20,7 +20,8 @@ void put(std::string& bytes, std::string_view item) {
     bytes.push_back('\0');
 }
 
-template <typename Diagnostic> void put_diagnostic(std::string& bytes, const Diagnostic& value) {
+template <typename Diagnostic>
+void put_diagnostic(std::string& bytes, const Diagnostic& value) {
     put(bytes, std::to_string(static_cast<unsigned>(value.code())));
     put(bytes, std::to_string(value.params().size()));
     for (const std::string& param : value.params()) {
@@ -51,7 +52,8 @@ public:
     }
 
     /// A code and its parameters.
-    template <typename Diagnostic, typename Code> std::optional<Diagnostic> diagnostic() {
+    template <typename Diagnostic, typename Code>
+    std::optional<Diagnostic> diagnostic() {
         const auto code = number();
         const auto count = number();
         if (!code || !count || *code > 255) {

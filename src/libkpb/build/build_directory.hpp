@@ -22,8 +22,8 @@ class BuildDirectory {
 public:
     /// Creates the directory with mkdtemp(3), mode 0700, and its subdirectories
     /// except recipe/, which the recipe copy creates. Fails with BuildDirectoryFailed.
-    [[nodiscard]] static core::Expected<BuildDirectory> create(const std::filesystem::path& build_root,
-                                                               std::string_view label);
+    [[nodiscard]] static core::Expected<BuildDirectory>
+    create(const std::filesystem::path& build_root, std::string_view label);
 
     /// An existing <builddir>, for code that runs inside one.
     explicit BuildDirectory(std::filesystem::path path);

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "build/recipe_build.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -8,7 +10,6 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "build/recipe_build.hpp"
 #include "core/hex.hpp"
 #include "fetch/file_checksum.hpp"
 #include "package/package_file.hpp"
@@ -83,9 +84,9 @@ public:
     }
 
     [[nodiscard]] auto build() const {
-        const kpb::fetch::Downloader no_download = [](const std::string& url,
-                                                      const std::filesystem::path& /*file*/)
-            -> kpb::core::Expected<void> {
+        const kpb::fetch::Downloader no_download =
+            [](const std::string& url,
+               const std::filesystem::path& /*file*/) -> kpb::core::Expected<void> {
             return std::unexpected(kpb::core::Error(ErrorCode::SourceDownloadFailed, {url}));
         };
         const std::filesystem::path recipe_directory = recipe();

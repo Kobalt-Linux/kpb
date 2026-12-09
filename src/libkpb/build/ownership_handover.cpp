@@ -11,8 +11,7 @@ namespace kpb::build {
 
 namespace {
 
-core::Expected<void> change_owner(const std::filesystem::path& path,
-                                  const process::UserIds& user) {
+core::Expected<void> change_owner(const std::filesystem::path& path, const process::UserIds& user) {
     if (::lchown(path.c_str(), user.uid, user.gid) != 0) {
         return std::unexpected(core::Error(core::ErrorCode::FileAttributesFailed,
                                            {path.string(), std::to_string(errno)}));

@@ -21,8 +21,9 @@ core::Expected<bool> provider_satisfies(const version::Constraint& constraint,
     }
     const auto policy = provider.is_the_package_itself ? version::PkgrelPolicy::Required
                                                        : version::PkgrelPolicy::Optional;
-    return version::Version::parse(*provider.version, policy).transform(
-        [&](const version::Version& provided) { return constraint.is_satisfied_by(provided); });
+    return version::Version::parse(*provider.version, policy)
+        .transform(
+            [&](const version::Version& provided) { return constraint.is_satisfied_by(provided); });
 }
 
 } // namespace

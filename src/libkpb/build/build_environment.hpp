@@ -30,7 +30,6 @@ struct EnvironmentInputs {
 
 /// SOURCE_DATE_EPOCH of the caller when it is a valid number, otherwise
 /// `now` (D129).
-[[nodiscard]] std::int64_t source_date_epoch(std::span<const std::string> caller,
-                                             std::int64_t now);
+[[nodiscard]] std::int64_t source_date_epoch(std::span<const std::string> caller, std::int64_t now);
 
 } // namespace kpb::build

@@ -173,13 +173,12 @@ core::Expected<BuiltPackage> make_package(const recipe::Recipe& recipe, const St
         return std::unexpected(libraries.error());
     }
     built.warnings.insert(built.warnings.end(), libraries->begin(), libraries->end());
-    const auto accounts = unknown_account_origins(
-        recipe.attributes,
-        {.system_root = request.settings.system_root, .package_root = package_root});
+    const auto accounts =
+        unknown_account_origins(recipe.attributes, {.system_root = request.settings.system_root,
+                                                    .package_root = package_root});
     built.warnings.insert(built.warnings.end(), accounts.begin(), accounts.end());
 
-    const std::int64_t builddate =
-        source_date_epoch(request.caller_environment, request.now);
+    const std::int64_t builddate = source_date_epoch(request.caller_environment, request.now);
     auto info = package_info_for({.recipe = recipe,
                                   .processed = *processed,
                                   .builddate = builddate,
@@ -194,8 +193,8 @@ core::Expected<BuiltPackage> make_package(const recipe::Recipe& recipe, const St
                                             .manifest = processed->manifest,
                                             .install_script = *install_script,
                                             .source_root = package_root};
-    if (auto written = package::write_package(built.file, contents,
-                                              request.settings.compression_level);
+    if (auto written =
+            package::write_package(built.file, contents, request.settings.compression_level);
         !written) {
         return std::unexpected(written.error());
     }
@@ -209,14 +208,13 @@ core::Expected<BuiltPackage> run_build_steps(const BuildStepsRequest& request) {
     if (!log) {
         return std::unexpected(log.error());
     }
-    const EnvironmentInputs inputs{
-        .caller = request.caller_environment,
-        .directory = request.directory,
-        .settings = request.settings,
-        .source_date_epoch = source_date_epoch(request.caller_environment, request.now)};
-    const StepContext context{.request = request,
-                              .phase_environment = phase_environment(inputs),
-                              .log_file = log->get()};
+    const EnvironmentInputs inputs{.caller = request.caller_environment,
+                                   .directory = request.directory,
+                                   .settings = request.settings,
+                                   .source_date_epoch =
+                                       source_date_epoch(request.caller_environment, request.now)};
+    const StepContext context{
+        .request = request, .phase_environment = phase_environment(inputs), .log_file = log->get()};
 
     const std::vector<std::string> environment = recipe_environment(inputs);
     const std::filesystem::path recipe_directory = request.directory.recipe();

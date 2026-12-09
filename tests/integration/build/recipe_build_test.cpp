@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "build/recipe_build.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -9,7 +11,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "build/recipe_build.hpp"
 #include "process/user_switch.hpp"
 #include "temporary_directory.hpp"
 #include "test_root.hpp"
@@ -33,11 +34,10 @@ public:
         if (!user_) {
             SKIP("needs the user kpb of the development container");
         }
-        std::filesystem::permissions(root(), std::filesystem::perms::owner_all |
-                                                 std::filesystem::perms::group_read |
-                                                 std::filesystem::perms::group_exec |
-                                                 std::filesystem::perms::others_read |
-                                                 std::filesystem::perms::others_exec);
+        std::filesystem::permissions(
+            root(), std::filesystem::perms::owner_all | std::filesystem::perms::group_read |
+                        std::filesystem::perms::group_exec | std::filesystem::perms::others_read |
+                        std::filesystem::perms::others_exec);
         std::filesystem::create_directories(recipe());
         std::filesystem::permissions(recipe(), std::filesystem::perms::owner_all);
         std::filesystem::create_directories(root() / "builds");
@@ -68,8 +68,8 @@ public:
         const std::vector<std::string> environment = {"PATH=/usr/bin:/bin",
                                                       "SOURCE_DATE_EPOCH=1700000000"};
         const kpb::fetch::Downloader no_download =
-            [](const std::string& url, const std::filesystem::path& /*file*/)
-            -> kpb::core::Expected<void> {
+            [](const std::string& url,
+               const std::filesystem::path& /*file*/) -> kpb::core::Expected<void> {
             return std::unexpected(kpb::core::Error(ErrorCode::SourceDownloadFailed, {url}));
         };
         const std::filesystem::path recipe_directory = recipe();

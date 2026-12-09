@@ -26,7 +26,8 @@ core::Expected<void> run_phase(std::string_view phase, const PhaseContext& conte
                                           .log_file = context.log_file};
     auto ran = process::run_process(options);
     if (!ran && ran.error().code() == core::ErrorCode::ProcessFailed) {
-        return std::unexpected(core::Error(core::ErrorCode::BuildPhaseFailed, {std::string(phase)}));
+        return std::unexpected(
+            core::Error(core::ErrorCode::BuildPhaseFailed, {std::string(phase)}));
     }
     return ran;
 }

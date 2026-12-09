@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "process/user_switch.hpp"
+
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
 #include <unistd.h>
-
-#include "process/user_switch.hpp"
 
 using kpb::core::ErrorCode;
 using kpb::process::run_as_user;

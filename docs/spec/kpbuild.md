@@ -188,7 +188,8 @@ cada binário privilegiado da distribuição fica visível numa linha de receita
 - Fontes ficam em cache no `SRCDEST` (D35), indexadas pelo hash: `SRCDEST/<sha256>/<nome>` (D124).
 - O nome de uma fonte é o dado em `nome::url`, o último componente do caminho da URL ou o
   nome do arquivo local, que precisa ser um nome simples, sem `/` (D123). Downloads usam
-  `https`, `http` ou `ftp` (D125).
+  `https`, `http` ou `ftp` (D125), seguem até 10 redirecionamentos para esses mesmos
+  protocolos e sempre verificam o certificado TLS (D138–D146).
 - Cada fonte ganha um symlink em `$srcdir/<nome>`, além da extração (D126).
 
 ## Fora do 1º marco

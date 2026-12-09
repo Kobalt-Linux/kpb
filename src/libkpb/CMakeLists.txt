@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+find_package(CURL REQUIRED)
 find_package(LibArchive REQUIRED)
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
 find_package(SQLite3 REQUIRED)
@@ -57,6 +58,7 @@ add_library(libkpb STATIC
     db/sqlite_statement.cpp
     db/transaction_lock.cpp
     db/transaction_log.cpp
+    fetch/curl_downloader.cpp
     fetch/file_checksum.cpp
     fetch/source_fetcher.cpp
     fs/atomic_write.cpp
@@ -138,10 +140,14 @@ set_target_properties(libkpb PROPERTIES OUTPUT_NAME kpb)
 target_include_directories(libkpb PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(libkpb PRIVATE "${LIBCAP_INCLUDE_DIR}")
 
+# Sent in the User-Agent of downloads.
+target_compile_definitions(libkpb PRIVATE KPB_VERSION="${PROJECT_VERSION}")
+
 target_link_libraries(libkpb
     PRIVATE
         kpb_warnings
         ${KPB_SQLITE_TARGET}
+        CURL::libcurl
         LibArchive::LibArchive
         OpenSSL::Crypto
         ${LIBCAP_LIBRARY}

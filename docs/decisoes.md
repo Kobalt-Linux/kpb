@@ -140,6 +140,15 @@
 | D135 | 2026-12-04 | **Nome do `<builddir>`:** `kpb-<nome do diretório da receita>.XXXXXX`, ou `kpb-build.XXXXXX` se esse nome não for um nome de pacote válido, porque o `pkgname` só é lido depois do rebaixamento (D48). |
 | D136 | 2026-12-04 | **`SRCDEST` ausente num build como root:** é criado e passa a pertencer ao `kpb-user`. |
 | D137 | 2026-12-04 | **Entrega e limpeza como root:** o pacote é validado na cópia `.part` do `PKGDEST`, que pertence ao root, e não no `<builddir>`, para que um processo do `kpb-user` não troque o arquivo entre a validação e a entrega. O `<builddir>` é esvaziado pelo próprio `kpb-user`, e o root só faz `rmdir` do diretório vazio. |
+| D138 | 2026-12-09 | **Redirecionamentos de download:** até 10, e cada destino também restrito a `https`, `http` ou `ftp`. Um redirecionamento para outro protocolo (como `file://`) é recusado. Passar de `https` para `http` é aceito, porque a integridade vem do `sha256sums`. |
+| D139 | 2026-12-09 | **TLS nos downloads:** certificado sempre verificado com as CAs do sistema, sem opção para desligar no 1º marco. |
+| D140 | 2026-12-09 | **Tempo limite dos downloads:** 30 s para conectar; a transferência é abortada abaixo de 1 byte/s por 60 s. Não há limite de tempo total. |
+| D141 | 2026-12-09 | **Erros HTTP:** status ≥ 400 é falha do download, e o `.part` é apagado. |
+| D142 | 2026-12-09 | **Tamanho dos downloads:** sem limite no 1º marco. Um arquivo errado nunca passa, porque o hash é conferido. |
+| D143 | 2026-12-09 | **Erro de download:** `SourceDownloadFailed` leva a URL e o texto de erro da libcurl, técnico e sem tradução. A mensagem principal é traduzida pelo código. |
+| D144 | 2026-12-09 | **User-Agent:** `kpb/<versão>`, sem dado do usuário ou da máquina. |
+| D145 | 2026-12-09 | **Proxy:** as variáveis de proxy de quem chamou (`https_proxy`, `http_proxy`, `no_proxy`) valem para os downloads do KPB, como é padrão na libcurl. As fases continuam com ambiente limpo. |
+| D146 | 2026-12-09 | **Progresso de download:** a biblioteca não imprime progresso; se a CLI quiser mostrar, entra depois por um callback. |
 
 ## Em aberto
 

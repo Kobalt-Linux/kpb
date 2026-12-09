@@ -52,8 +52,10 @@ std::int64_t source_date_epoch(std::span<const std::string> caller, std::int64_t
         if (!entry.starts_with(epoch_prefix)) {
             continue;
         }
-        const auto value = core::parse_decimal_uint64(std::string_view(entry).substr(epoch_prefix.size()));
-        if (value && *value <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
+        const auto value =
+            core::parse_decimal_uint64(std::string_view(entry).substr(epoch_prefix.size()));
+        if (value &&
+            *value <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
             return static_cast<std::int64_t>(*value);
         }
     }

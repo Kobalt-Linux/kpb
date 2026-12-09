@@ -24,9 +24,8 @@ constexpr std::string_view default_label = "build";
 /// Names the <builddir> after the recipe directory, usually the pkgname: the
 /// recipe itself is only read later, without privileges (D48).
 std::string label_for(const std::filesystem::path& recipe_directory) {
-    const std::string name = std::filesystem::absolute(recipe_directory).lexically_normal()
-                                 .filename()
-                                 .string();
+    const std::string name =
+        std::filesystem::absolute(recipe_directory).lexically_normal().filename().string();
     return version::is_valid_package_name(name) ? name : std::string(default_label);
 }
 
@@ -47,8 +46,7 @@ core::Expected<BuildIdentity> build_identity(const BuildSettings& settings) {
 }
 
 /// Copies the recipe and, as root, gives the <builddir> and SRCDEST to the build user.
-core::Expected<void> prepare_directory(const BuildDirectory& directory,
-                                       const BuildRequest& request,
+core::Expected<void> prepare_directory(const BuildDirectory& directory, const BuildRequest& request,
                                        const BuildIdentity& identity) {
     auto prepared = copy_recipe(request.recipe_directory, directory.recipe());
     if (prepared && identity) {
@@ -59,8 +57,7 @@ core::Expected<void> prepare_directory(const BuildDirectory& directory,
     return prepared;
 }
 
-core::Expected<BuiltPackage> run_steps(const BuildDirectory& directory,
-                                       const BuildRequest& request,
+core::Expected<BuiltPackage> run_steps(const BuildDirectory& directory, const BuildRequest& request,
                                        const BuildIdentity& identity) {
     const BuildStepsRequest steps{.directory = directory,
                                   .settings = request.settings,
@@ -71,9 +68,9 @@ core::Expected<BuiltPackage> run_steps(const BuildDirectory& directory,
     if (!identity) {
         return run_build_steps(steps);
     }
-    return process::run_as_user(*identity, [&] {
-               return encode_build_result(run_build_steps(steps));
-           }).and_then(decode_build_result);
+    return process::run_as_user(*identity,
+                                [&] { return encode_build_result(run_build_steps(steps)); })
+        .and_then(decode_build_result);
 }
 
 core::Expected<BuildOutcome> build_and_deliver(const BuildDirectory& directory,
@@ -86,9 +83,8 @@ core::Expected<BuildOutcome> build_and_deliver(const BuildDirectory& directory,
         return std::unexpected(built.error());
     }
     const std::filesystem::path log = directory.log_file();
-    auto delivered = deliver_package({.package = built->file,
-                                      .log = log,
-                                      .destination = request.settings.package_destination});
+    auto delivered = deliver_package(
+        {.package = built->file, .log = log, .destination = request.settings.package_destination});
     if (!delivered) {
         return std::unexpected(delivered.error());
     }
@@ -121,8 +117,8 @@ std::expected<BuildOutcome, BuildFailure> build_recipe(const BuildRequest& reque
     if (!identity) {
         return std::unexpected(BuildFailure{.error = identity.error(), .kept_directory = {}});
     }
-    auto directory = BuildDirectory::create(request.settings.build_root,
-                                            label_for(request.recipe_directory));
+    auto directory =
+        BuildDirectory::create(request.settings.build_root, label_for(request.recipe_directory));
     if (!directory) {
         return std::unexpected(BuildFailure{.error = directory.error(), .kept_directory = {}});
     }

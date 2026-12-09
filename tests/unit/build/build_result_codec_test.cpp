@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "build/build_result_codec.hpp"
+
 #include <string>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
-
-#include "build/build_result_codec.hpp"
 
 using kpb::build::BuiltPackage;
 using kpb::build::decode_build_result;

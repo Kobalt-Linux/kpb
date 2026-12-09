@@ -17,9 +17,7 @@ public:
     core::Expected<void> add_symlink(const package::ManifestEntry& /*entry*/) override {
         return {};
     }
-    core::Expected<void> begin_file(const package::ManifestEntry& /*entry*/) override {
-        return {};
-    }
+    core::Expected<void> begin_file(const package::ManifestEntry& /*entry*/) override { return {}; }
     core::Expected<void> write_file_data(std::span<const std::uint8_t> /*data*/) override {
         return {};
     }

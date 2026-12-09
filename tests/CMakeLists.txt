@@ -8,6 +8,7 @@ add_executable(kpb_unit_tests
     support/temporary_directory.cpp
     support/test_archive.cpp
     support/test_database.cpp
+    support/test_http_server.cpp
     support/test_package.cpp
     unit/accounts/account_files_test.cpp
     unit/accounts/account_setup_test.cpp
@@ -29,6 +30,7 @@ add_executable(kpb_unit_tests
     unit/hooks/hook_matching_test.cpp
     unit/hooks/hook_parser_test.cpp
     unit/hooks/hook_runner_test.cpp
+    unit/fetch/curl_downloader_test.cpp
     unit/fetch/source_fetcher_test.cpp
     unit/db/database_directory_test.cpp
     unit/db/database_test.cpp

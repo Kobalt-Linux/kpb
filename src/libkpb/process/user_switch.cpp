@@ -91,14 +91,15 @@ core::Expected<void> wait_for(pid_t child, const fs::FileDescriptor& drop_errors
     int status = 0;
     while (::waitpid(child, &status, 0) < 0) {
         if (errno != EINTR) {
-            return std::unexpected(core::Error(core::ErrorCode::ProcessFailed,
-                                               {std::string(program_label), std::to_string(errno)}));
+            return std::unexpected(
+                core::Error(core::ErrorCode::ProcessFailed,
+                            {std::string(program_label), std::to_string(errno)}));
         }
     }
     if (WIFSIGNALED(status)) {
-        return std::unexpected(core::Error(core::ErrorCode::ProcessKilled,
-                                           {std::string(program_label),
-                                            std::to_string(WTERMSIG(status))}));
+        return std::unexpected(
+            core::Error(core::ErrorCode::ProcessKilled,
+                        {std::string(program_label), std::to_string(WTERMSIG(status))}));
     }
     if (WEXITSTATUS(status) == drop_failed_status) {
         int drop_error = 0;
@@ -108,9 +109,9 @@ core::Expected<void> wait_for(pid_t child, const fs::FileDescriptor& drop_errors
             core::Error(core::ErrorCode::PrivilegeDropFailed, {std::to_string(drop_error)}));
     }
     if (WEXITSTATUS(status) != 0) {
-        return std::unexpected(core::Error(core::ErrorCode::ProcessFailed,
-                                           {std::string(program_label),
-                                            std::to_string(WEXITSTATUS(status))}));
+        return std::unexpected(
+            core::Error(core::ErrorCode::ProcessFailed,
+                        {std::string(program_label), std::to_string(WEXITSTATUS(status))}));
     }
     return {};
 }

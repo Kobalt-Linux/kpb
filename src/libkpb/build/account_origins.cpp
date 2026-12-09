@@ -37,7 +37,8 @@ void add_entries(const accounts::SysusersFile& file, DeclaredAccounts& declared)
 
 void add_directory(const std::filesystem::path& root, DeclaredAccounts& declared) {
     std::error_code error;
-    for (const auto& entry : std::filesystem::directory_iterator(root / sysusers_directory, error)) {
+    for (const auto& entry :
+         std::filesystem::directory_iterator(root / sysusers_directory, error)) {
         if (entry.path().extension() != ".conf" || !entry.is_regular_file(error)) {
             continue;
         }

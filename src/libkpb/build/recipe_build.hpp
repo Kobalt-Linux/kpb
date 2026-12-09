@@ -22,9 +22,9 @@ struct BuildRequest {
     /// The caller's environment: PATH, LANG/LC_* and SOURCE_DATE_EPOCH.
     std::span<const std::string> caller_environment;
     const fetch::Downloader& download;
-    bool run_check = true;          ///< False with --nocheck.
-    bool keep_directory = false;    ///< --keep: keep the <builddir> after success.
-    bool clean_on_failure = false;  ///< --clean: remove it even after a failure.
+    bool run_check = true;         ///< False with --nocheck.
+    bool keep_directory = false;   ///< --keep: keep the <builddir> after success.
+    bool clean_on_failure = false; ///< --clean: remove it even after a failure.
 };
 
 /// A successful build.

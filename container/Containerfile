@@ -11,7 +11,7 @@ RUN echo "Server = https://archive.archlinux.org/repos/${ARCHIVE_DATE}/\$repo/os
         > /etc/pacman.d/mirrorlist \
     && pacman -Syyuu --noconfirm \
     && pacman -S --noconfirm --needed \
-        catch2 clang cmake git libarchive libcap ninja openssl shellcheck sqlite util-linux \
+        catch2 clang cmake curl git libarchive libcap ninja openssl shellcheck sqlite util-linux \
     && pacman -Scc --noconfirm
 
 # Unit tests run as an ordinary user, because some check what happens without
