@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "core/expected.hpp"
+#include "db/database_directory.hpp"
 #include "db/open_mode.hpp"
 
 struct sqlite3;
@@ -20,6 +21,12 @@ class SqliteStatement;
 /// code that touches the SQLite C API (D61).
 class SqliteConnection {
 public:
+    /// Opens `file.access` as given: its symlinks are resolved by the kernel,
+    /// never by SQLite from the text, so a path through /proc/self/fd keeps
+    /// pointing at the directory held open (D181). Messages show `file.shown`.
+    [[nodiscard]] static core::Expected<SqliteConnection> open(const DatabaseFile& file,
+                                                               OpenMode mode);
+    /// The same, for a path shown as it is.
     [[nodiscard]] static core::Expected<SqliteConnection> open(const std::filesystem::path& file,
                                                                OpenMode mode);
 

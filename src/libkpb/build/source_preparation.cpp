@@ -10,14 +10,16 @@ namespace kpb::build {
 
 namespace {
 
-core::Expected<void> link_source(const fetch::FetchedSource& source,
+/// A copy, not a link: what the recipe does to $srcdir/<name> never reaches
+/// the cache or the recipe directory (D193).
+core::Expected<void> copy_source(const fetch::FetchedSource& source,
                                  const std::filesystem::path& source_directory) {
-    const std::filesystem::path link = source_directory / source.name;
+    const std::filesystem::path copy = source_directory / source.name;
     std::error_code error;
-    std::filesystem::create_symlink(std::filesystem::absolute(source.file), link, error);
+    std::filesystem::copy_file(source.file, copy, std::filesystem::copy_options::none, error);
     if (error) {
         return std::unexpected(core::Error(core::ErrorCode::FileWriteFailed,
-                                           {link.string(), std::to_string(error.value())}));
+                                           {copy.string(), std::to_string(error.value())}));
     }
     return {};
 }
@@ -27,8 +29,8 @@ core::Expected<void> link_source(const fetch::FetchedSource& source,
 core::Expected<void> prepare_sources(std::span<const fetch::FetchedSource> sources,
                                      const std::filesystem::path& source_directory) {
     for (const fetch::FetchedSource& source : sources) {
-        if (auto linked = link_source(source, source_directory); !linked) {
-            return linked;
+        if (auto copied = copy_source(source, source_directory); !copied) {
+            return copied;
         }
     }
     for (const fetch::FetchedSource& source : sources) {

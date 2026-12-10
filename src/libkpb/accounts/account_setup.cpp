@@ -2,7 +2,6 @@
 #include "accounts/account_setup.hpp"
 
 #include <string>
-#include <system_error>
 
 #include "accounts/account_files.hpp"
 #include "accounts/account_files_lock.hpp"
@@ -11,41 +10,23 @@
 
 namespace kpb::accounts {
 
-namespace {
-
-constexpr auto etc_mode = std::filesystem::perms::owner_all | std::filesystem::perms::group_read |
-                          std::filesystem::perms::group_exec | std::filesystem::perms::others_read |
-                          std::filesystem::perms::others_exec;
-
-core::Expected<void> ensure_etc_directory(const std::filesystem::path& etc) {
-    std::error_code error;
-    if (std::filesystem::create_directory(etc, error)) {
-        std::filesystem::permissions(etc, etc_mode, std::filesystem::perm_options::replace, error);
-    }
-    if (error) {
-        return std::unexpected(core::Error(core::ErrorCode::DirectoryCreationFailed,
-                                           {etc.string(), std::to_string(error.value())}));
-    }
-    return {};
-}
-
-} // namespace
-
-core::Expected<void> create_missing_accounts(const std::filesystem::path& root,
+core::Expected<void> create_missing_accounts(const fs::RootDirectory& root,
                                              std::span<const SysusersEntry> entries) {
-    const std::filesystem::path etc = root / "etc";
-    if (auto ensured = ensure_etc_directory(etc); !ensured) {
-        return ensured;
+    constexpr mode_t etc_mode = 0755;
+    if (auto etc = root.make_directories("etc", etc_mode, fs::Resolution::InRoot); !etc) {
+        return std::unexpected(
+            core::Error(core::ErrorCode::DirectoryCreationFailed,
+                        {root.shown("etc").string(), std::to_string(etc.error().value())}));
     }
-    const auto lock = AccountFilesLock::acquire(etc);
+    const auto lock = AccountFilesLock::acquire(root);
     if (!lock) {
         return std::unexpected(lock.error());
     }
-    const auto ranges = read_system_id_ranges(etc);
+    const auto ranges = read_system_id_ranges(root);
     if (!ranges) {
         return std::unexpected(ranges.error());
     }
-    auto files = AccountFiles::load(etc);
+    auto files = AccountFiles::load(root);
     if (!files) {
         return std::unexpected(files.error());
     }

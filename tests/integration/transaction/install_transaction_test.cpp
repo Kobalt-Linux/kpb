@@ -16,6 +16,8 @@
 #include "db/package_store.hpp"
 #include "db/transaction_lock.hpp"
 #include "db/transaction_log.hpp"
+#include "temporary_directory.hpp"
+#include "test_database.hpp"
 #include "test_root.hpp"
 
 using kpb::core::ErrorCode;
@@ -70,7 +72,7 @@ bool has_warning(const std::vector<kpb::core::Warning>& warnings, WarningCode co
 /// Reads the installed record of a package, through a read-only connection.
 std::optional<kpb::db::PackageRecord> find_installed(const TestRoot& root,
                                                      const std::string& name) {
-    auto database = kpb::db::Database::open_read_only(kpb::db::database_file(root.path())).value();
+    auto database = kpb::db::Database::open_read_only_in(root.path()).value();
     kpb::db::PackageStore store(database);
     return store.find(name).value();
 }
@@ -294,6 +296,25 @@ TEST_CASE("a symlink where the package has a directory is a conflict (D110)", "[
     CHECK(std::ranges::contains(codes_of(planned->problems()), ErrorCode::FileTypeMismatch));
 }
 
+TEST_CASE("a directory swapped for a symlink after the plan is never written through (V-001)",
+          "[integration]") {
+    const TestRoot root;
+    root.install({root.package(package_with("svc", {"var/lib/svc/old"}))});
+    const kpb::tests::TemporaryDirectory target;
+
+    auto planned = InstallTransaction::plan(root.install_options({root.package(
+        package_with("svc", {"var/lib/svc/old", "var/lib/svc/data/svc.conf"}, "2.0-1"))}));
+    REQUIRE(planned);
+    REQUIRE(planned->problems().empty());
+    // While the administrator reads the plan, the service account plants a link.
+    std::filesystem::create_directory_symlink(target.path(), root.path() / "var/lib/svc/data");
+
+    const auto result = planned->execute();
+    REQUIRE_FALSE(result);
+    CHECK(result.error().code() == ErrorCode::FileTypeMismatch);
+    CHECK(std::filesystem::is_empty(target.path()));
+}
+
 TEST_CASE("backup files follow the backup table (D53, D113)", "[integration]") {
     const TestRoot root;
     root.write("etc/tool.conf", "administrator's version");
@@ -379,21 +400,32 @@ TEST_CASE("the lock is held from plan to destruction", "[integration]") {
     auto planned = InstallTransaction::plan(
         root.install_options({root.package(package_with("tool", {"usr/bin/tool"}))}));
     REQUIRE(planned);
-    const auto busy = kpb::db::TransactionLock::acquire(kpb::db::lock_file(root.path()));
+    const auto busy =
+        kpb::db::TransactionLock::acquire(kpb::tests::prepared_database_directory(root.path()));
     REQUIRE_FALSE(busy);
     CHECK(busy.error().code() == ErrorCode::LockBusy);
 }
 
+namespace {
+
+/// Leaves a transaction marked running, as a crash would.
+void interrupt_a_transaction(const TestRoot& root) {
+    auto lock =
+        kpb::db::TransactionLock::acquire(kpb::tests::prepared_database_directory(root.path()))
+            .value();
+    auto database = kpb::db::Database::open_for_writing(
+                        kpb::tests::prepared_database_directory(root.path()), lock)
+                        .value();
+    kpb::db::TransactionLog log(database);
+    REQUIRE(log.begin("kpb install crashed", false, {}, 1));
+}
+
+} // namespace
+
 TEST_CASE("an interrupted transaction is reported once and marked failed (D118)", "[integration]") {
     const TestRoot root;
     root.install({root.package(package_with("tool", {"usr/bin/tool"}))});
-    {
-        auto lock = kpb::db::TransactionLock::acquire(kpb::db::lock_file(root.path())).value();
-        auto database =
-            kpb::db::Database::open_for_writing(kpb::db::database_file(root.path()), lock).value();
-        kpb::db::TransactionLog log(database);
-        REQUIRE(log.begin("kpb install crashed", false, {}, 1));
-    }
+    interrupt_a_transaction(root);
 
     const auto file = root.package(package_with("other", {"usr/bin/other"}));
     {
@@ -457,4 +489,62 @@ TEST_CASE("a failing pre_install stops the transaction and marks it failed (D17)
     REQUIRE_FALSE(result);
     CHECK(result.error().code() == ErrorCode::InstallScriptFailed);
     CHECK_FALSE(root.exists("usr/bin/tool"));
+}
+
+TEST_CASE("the installer refuses forbidden paths, wherever the package was made (D186)",
+          "[integration]") {
+    const TestRoot root;
+    const auto planned = InstallTransaction::plan(
+        root.install_options({root.package(package_with("homepkg", {"home/alice/.bashrc"}))}));
+    REQUIRE_FALSE(planned);
+    CHECK(planned.error().code() == ErrorCode::PackageForbiddenPath);
+}
+
+TEST_CASE("the installer refuses a backup that is not a regular file (D50, D186)",
+          "[integration]") {
+    const TestRoot root;
+    TestPackage package = package_with("backupsym", {"etc/other"});
+    package.payload.push_back(symlink_entry("etc/app.conf", "/dev/null"));
+    package.info_lines = {"backup = etc/app.conf"};
+    root.write("etc/app.conf", "admin settings");
+    const auto planned = InstallTransaction::plan(root.install_options({root.package(package)}));
+    REQUIRE_FALSE(planned);
+    CHECK(planned.error().code() == ErrorCode::PackageInvalidBackup);
+    CHECK(root.read("etc/app.conf") == "admin settings");
+}
+
+TEST_CASE("the plan lists every privileged file (D186)", "[integration]") {
+    const TestRoot root;
+    TestPackage package = package_with("tool", {"usr/bin/tool"});
+    package.payload.push_back(file_entry("usr/bin/rootsh", "#!/bin/sh\n", 04755));
+    const auto planned = InstallTransaction::plan(root.install_options({root.package(package)}));
+    REQUIRE(planned);
+    const auto privileged = planned->privileged_files();
+    REQUIRE(privileged.size() == 1);
+    CHECK(privileged[0].path == "usr/bin/rootsh");
+    CHECK(privileged[0].setuid_owner == "root");
+    CHECK_FALSE(privileged[0].setgid_group);
+}
+
+TEST_CASE("a <path>.kpb-tmp on disk is a conflict (D192)", "[integration]") {
+    const TestRoot root;
+    root.install({root.package(package_with("other", {"usr/bin/other"}))});
+    root.write("usr/bin/tool.kpb-tmp", "admin data");
+    const auto planned = InstallTransaction::plan(
+        root.install_options({root.package(package_with("tool", {"usr/bin/tool"}))}));
+    REQUIRE(planned);
+    REQUIRE(planned->problems().size() == 1);
+    CHECK(planned->problems()[0].code() == ErrorCode::FileExistsOnDisk);
+    CHECK(planned->problems()[0].params().front() == "usr/bin/tool.kpb-tmp");
+    CHECK(root.read("usr/bin/tool.kpb-tmp") == "admin data");
+}
+
+TEST_CASE("what a failed transaction left as .kpb-tmp is replaced (D192)", "[integration]") {
+    const TestRoot root;
+    root.install({root.package(package_with("other", {"usr/bin/other"}))});
+    root.write("usr/bin/tool.kpb-tmp", "half written");
+    interrupt_a_transaction(root);
+    root.install({root.package(package_with("tool", {"usr/bin/tool"}))});
+    CHECK(root.exists("usr/bin/tool"));
+    CHECK_FALSE(root.exists("usr/bin/tool.kpb-tmp"));
 }

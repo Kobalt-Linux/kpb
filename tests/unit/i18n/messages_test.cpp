@@ -55,6 +55,7 @@ TEST_CASE("every error and warning code has a message", "[i18n]") {
         const std::string text = kpb::i18n::warning_message(static_cast<WarningCode>(code)).text;
         CHECK(text != "unknown warning");
     }
-    CHECK(describe(Warning(WarningCode::BackupSavedAsSave, {"/etc/x.conf"})) ==
+    // Package paths are relative; the message adds the leading slash (D179).
+    CHECK(describe(Warning(WarningCode::BackupSavedAsSave, {"etc/x.conf"})) ==
           "/etc/x.conf was modified and was kept as /etc/x.conf.kpbsave");
 }

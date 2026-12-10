@@ -40,7 +40,7 @@ TEST_CASE("a new database is migrated without a backup", "[db]") {
     const auto file = directory.path() / "kpb.db";
     auto connection = open(file);
 
-    CHECK(migrate_schema(connection, file, first(1)) == 1);
+    CHECK(migrate_schema(connection, {.access = file, .shown = file}, first(1)) == 1);
     CHECK(connection.query_integer("PRAGMA user_version") == 1);
     CHECK_FALSE(std::filesystem::exists(backup_file_for(file, 0)));
 }
@@ -49,9 +49,9 @@ TEST_CASE("a current database is left untouched", "[db]") {
     const kpb::tests::TemporaryDirectory directory;
     const auto file = directory.path() / "kpb.db";
     auto connection = open(file);
-    REQUIRE(migrate_schema(connection, file, first(1)));
+    REQUIRE(migrate_schema(connection, {.access = file, .shown = file}, first(1)));
 
-    CHECK(migrate_schema(connection, file, first(1)) == 1);
+    CHECK(migrate_schema(connection, {.access = file, .shown = file}, first(1)) == 1);
     CHECK_FALSE(std::filesystem::exists(backup_file_for(file, 1)));
 }
 
@@ -59,9 +59,9 @@ TEST_CASE("an existing database is backed up before migrating", "[db]") {
     const kpb::tests::TemporaryDirectory directory;
     const auto file = directory.path() / "kpb.db";
     auto connection = open(file);
-    REQUIRE(migrate_schema(connection, file, first(1)));
+    REQUIRE(migrate_schema(connection, {.access = file, .shown = file}, first(1)));
 
-    CHECK(migrate_schema(connection, file, first(2)) == 2);
+    CHECK(migrate_schema(connection, {.access = file, .shown = file}, first(2)) == 2);
     REQUIRE(std::filesystem::exists(backup_file_for(file, 1)));
 
     // The backup is the database as it was before this migration.
@@ -73,10 +73,10 @@ TEST_CASE("an older backup is deleted only after the next migration succeeds", "
     const kpb::tests::TemporaryDirectory directory;
     const auto file = directory.path() / "kpb.db";
     auto connection = open(file);
-    REQUIRE(migrate_schema(connection, file, first(1)));
-    REQUIRE(migrate_schema(connection, file, first(2)));
+    REQUIRE(migrate_schema(connection, {.access = file, .shown = file}, first(1)));
+    REQUIRE(migrate_schema(connection, {.access = file, .shown = file}, first(2)));
 
-    CHECK(migrate_schema(connection, file, first(3)) == 3);
+    CHECK(migrate_schema(connection, {.access = file, .shown = file}, first(3)) == 3);
     CHECK_FALSE(std::filesystem::exists(backup_file_for(file, 1)));
     CHECK(std::filesystem::exists(backup_file_for(file, 2)));
 }
@@ -85,11 +85,11 @@ TEST_CASE("a failed migration changes nothing", "[db]") {
     const kpb::tests::TemporaryDirectory directory;
     const auto file = directory.path() / "kpb.db";
     auto connection = open(file);
-    REQUIRE(migrate_schema(connection, file, first(1)));
+    REQUIRE(migrate_schema(connection, {.access = file, .shown = file}, first(1)));
 
     constexpr std::array<std::string_view, 3> broken = {
         migrations[0], "CREATE TABLE fourth (id INTEGER)", "THIS IS NOT SQL"};
-    const auto result = migrate_schema(connection, file, broken);
+    const auto result = migrate_schema(connection, {.access = file, .shown = file}, broken);
     REQUIRE_FALSE(result);
     CHECK(result.error().code() == ErrorCode::DatabaseMigrationFailed);
 
@@ -105,9 +105,9 @@ TEST_CASE("a database newer than the known migrations is refused", "[db]") {
     const kpb::tests::TemporaryDirectory directory;
     const auto file = directory.path() / "kpb.db";
     auto connection = open(file);
-    REQUIRE(migrate_schema(connection, file, first(3)));
+    REQUIRE(migrate_schema(connection, {.access = file, .shown = file}, first(3)));
 
-    const auto result = migrate_schema(connection, file, first(1));
+    const auto result = migrate_schema(connection, {.access = file, .shown = file}, first(1));
     REQUIRE_FALSE(result);
     CHECK(result.error().code() == ErrorCode::DatabaseTooNew);
 }

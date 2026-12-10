@@ -3,9 +3,7 @@
 
 #include <array>
 #include <cerrno>
-#include <fstream>
 #include <limits>
-#include <sstream>
 #include <utility>
 
 #include "core/number_parsing.hpp"
@@ -41,24 +39,18 @@ std::optional<std::uint32_t> id_from(std::string_view text) {
     return static_cast<std::uint32_t>(*value);
 }
 
-/// The lines of a file, or none if it does not exist.
-core::Expected<std::pair<std::vector<std::string>, bool>>
-read_lines(const std::filesystem::path& file) {
-    std::error_code error;
-    if (!std::filesystem::exists(file, error)) {
+/// The lines of a file, and whether it exists.
+core::Expected<std::pair<std::vector<std::string>, bool>> read_lines(const fs::RootDirectory& root,
+                                                                     std::string_view relative) {
+    auto text = fs::read_text_below(root, relative);
+    if (!text) {
+        return std::unexpected(text.error());
+    }
+    if (!*text) {
         return std::pair(std::vector<std::string>{}, false);
     }
-    std::ifstream stream(file, std::ios::binary);
-    if (!stream) {
-        return std::unexpected(
-            core::Error(core::ErrorCode::FileReadFailed, {file.string(), std::to_string(errno)}));
-    }
-    std::ostringstream contents;
-    contents << stream.rdbuf();
-    const std::string text = contents.str();
-
     std::vector<std::string> lines;
-    for (const std::string_view line : core::split_lines(text)) {
+    for (const std::string_view line : core::split_lines(**text)) {
         lines.emplace_back(line);
     }
     return std::pair(std::move(lines), true);
@@ -104,11 +96,10 @@ std::string joined(const std::vector<std::string>& lines) {
 
 } // namespace
 
-AccountFiles::AccountFiles(std::filesystem::path etc_directory)
-    : etc_directory_(std::move(etc_directory)) {}
+AccountFiles::AccountFiles(const fs::RootDirectory& root) noexcept : root_(&root) {}
 
-core::Expected<AccountFiles> AccountFiles::load(const std::filesystem::path& etc_directory) {
-    AccountFiles files(etc_directory);
+core::Expected<AccountFiles> AccountFiles::load(const fs::RootDirectory& root) {
+    AccountFiles files(root);
     const std::array<std::pair<LineFile*, std::string_view>, 4> sources = {{
         {&files.passwd_, "passwd"},
         {&files.group_, "group"},
@@ -116,8 +107,8 @@ core::Expected<AccountFiles> AccountFiles::load(const std::filesystem::path& etc
         {&files.gshadow_, "gshadow"},
     }};
     for (const auto& [target, name] : sources) {
-        target->path = etc_directory / name;
-        auto read = read_lines(target->path);
+        target->path = "etc/" + std::string(name);
+        auto read = read_lines(root, target->path);
         if (!read) {
             return std::unexpected(read.error());
         }
@@ -262,7 +253,7 @@ core::Expected<void> AccountFiles::save() const {
         if (!file->changed) {
             continue;
         }
-        if (auto written = fs::write_file_atomically(file->path, joined(file->lines), mode);
+        if (auto written = fs::write_file_atomically(*root_, file->path, joined(file->lines), mode);
             !written) {
             return written;
         }

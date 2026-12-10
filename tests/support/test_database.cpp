@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <stdexcept>
+#include <utility>
 
 #include "db/database_directory.hpp"
 #include "db/database_paths.hpp"
@@ -10,20 +11,20 @@
 
 namespace kpb::tests {
 
-namespace {
-
-db::TransactionLock acquire_lock(const std::filesystem::path& root) {
-    if (!db::prepare_database_directory(root)) {
+db::DatabaseDirectory prepared_database_directory(const std::filesystem::path& root) {
+    auto opened = fs::RootDirectory::open(root);
+    auto directory =
+        opened ? db::DatabaseDirectory::prepare(*opened) : std::unexpected(opened.error());
+    if (!directory) {
         throw std::runtime_error("cannot prepare the database directory");
     }
-    return db::TransactionLock::acquire(db::lock_file(root)).value();
+    return std::move(*directory);
 }
 
-} // namespace
-
 TestDatabase::TestDatabase()
-    : lock_(acquire_lock(root_.path())),
-      database_(db::Database::open_for_writing(db::database_file(root_.path()), lock_).value()) {}
+    : lock_(db::TransactionLock::acquire(prepared_database_directory(root_.path())).value()),
+      database_(db::Database::open_for_writing(prepared_database_directory(root_.path()), lock_)
+                    .value()) {}
 
 db::Database& TestDatabase::database() noexcept {
     return database_;

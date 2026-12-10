@@ -2,7 +2,10 @@
 #include "transaction/disk_hash.hpp"
 
 #include <array>
+#include <cerrno>
+#include <utility>
 
+#include <fcntl.h>
 #include <sys/stat.h>
 
 #include "crypto/sha256_hasher.hpp"
@@ -10,20 +13,41 @@
 
 namespace kpb::transaction {
 
+namespace {
+
+/// The errors that mean "no regular file there".
+bool means_absent(const std::error_code& error) {
+    const int value = error.value();
+    return value == ENOENT || value == ENOTDIR || value == ELOOP || value == ENXIO;
+}
+
+} // namespace
+
 core::Expected<std::optional<core::Sha256Digest>>
-hash_of_regular_file(const std::filesystem::path& path) {
+hash_of_regular_file(const fs::RootDirectory& root, std::string_view relative) {
+    // O_NONBLOCK: a FIFO in the place of the file must not block the open.
+    auto opened =
+        root.open_below(relative, O_RDONLY | O_NOFOLLOW | O_NONBLOCK, fs::Resolution::NoSymlinks);
+    if (!opened) {
+        if (means_absent(opened.error())) {
+            return std::nullopt;
+        }
+        return std::unexpected(
+            core::Error(core::ErrorCode::FileOpenFailed,
+                        {root.shown(relative).string(), std::to_string(opened.error().value())}));
+    }
     struct stat status{};
-    if (::lstat(path.c_str(), &status) != 0 || !S_ISREG(status.st_mode)) {
+    if (::fstat(opened->get(), &status) != 0 || !S_ISREG(status.st_mode)) {
         return std::nullopt;
     }
-    auto reader = fs::FileReader::open(path);
+    auto reader = fs::FileReader::adopt(root.shown(relative), std::move(*opened));
     auto hasher = crypto::Sha256Hasher::create();
-    if (!reader || !hasher) {
-        return std::unexpected(!reader ? reader.error() : hasher.error());
+    if (!hasher) {
+        return std::unexpected(hasher.error());
     }
     std::array<std::uint8_t, 65536> buffer{};
     while (true) {
-        auto count = reader->read(buffer);
+        auto count = reader.read(buffer);
         if (!count) {
             return std::unexpected(count.error());
         }

@@ -12,7 +12,9 @@
 #include "db/database_paths.hpp"
 #include "db/schema.hpp"
 #include "db/sqlite_connection.hpp"
+#include "fs/root_directory.hpp"
 #include "temporary_directory.hpp"
+#include "test_database.hpp"
 
 using kpb::core::ErrorCode;
 using kpb::db::Database;
@@ -32,8 +34,12 @@ struct TestRoot {
         : file(kpb::db::database_file(directory.path())), lock(acquire_lock(directory.path())) {}
 
     static TransactionLock acquire_lock(const std::filesystem::path& root) {
-        REQUIRE(kpb::db::prepare_database_directory(root));
-        return TransactionLock::acquire(kpb::db::lock_file(root)).value();
+        return TransactionLock::acquire(kpb::tests::prepared_database_directory(root)).value();
+    }
+
+    /// The database directory, opened again for each Database.
+    [[nodiscard]] kpb::db::DatabaseDirectory opened() const {
+        return kpb::tests::prepared_database_directory(directory.path());
     }
 };
 
@@ -69,7 +75,7 @@ private:
 
 TEST_CASE("a new database gets the current schema", "[db]") {
     TestRoot root;
-    auto database = Database::open_for_writing(root.file, root.lock);
+    auto database = Database::open_for_writing(root.opened(), root.lock);
     REQUIRE(database);
     CHECK(database->schema_version() == kpb::db::current_schema_version());
 
@@ -82,7 +88,7 @@ TEST_CASE("database files are readable by everyone whatever the umask", "[db]") 
     TestRoot root;
     {
         const UmaskGuard restrictive_umask(0077);
-        REQUIRE(Database::open_for_writing(root.file, root.lock));
+        REQUIRE(Database::open_for_writing(root.opened(), root.lock));
     }
     CHECK(permissions_of(root.file) == mode_0644);
     CHECK(permissions_of(companion(root.file, "-wal")) == mode_0644);
@@ -90,14 +96,14 @@ TEST_CASE("database files are readable by everyone whatever the umask", "[db]") 
 
 TEST_CASE("the -wal file survives closing the database", "[db]") {
     TestRoot root;
-    REQUIRE(Database::open_for_writing(root.file, root.lock));
+    REQUIRE(Database::open_for_writing(root.opened(), root.lock));
     // The database object is gone here; with SQLITE_FCNTL_PERSIST_WAL the file stays.
     CHECK(std::filesystem::exists(companion(root.file, "-wal")));
 }
 
 TEST_CASE("a checkpoint empties the -wal file but keeps it", "[db]") {
     TestRoot root;
-    auto database = Database::open_for_writing(root.file, root.lock);
+    auto database = Database::open_for_writing(root.opened(), root.lock);
     REQUIRE(database);
     REQUIRE(database->checkpoint());
 
@@ -108,44 +114,44 @@ TEST_CASE("a checkpoint empties the -wal file but keeps it", "[db]") {
 
 TEST_CASE("reopening a current database creates no backup", "[db]") {
     TestRoot root;
-    REQUIRE(Database::open_for_writing(root.file, root.lock));
-    REQUIRE(Database::open_for_writing(root.file, root.lock));
+    REQUIRE(Database::open_for_writing(root.opened(), root.lock));
+    REQUIRE(Database::open_for_writing(root.opened(), root.lock));
     CHECK_FALSE(std::filesystem::exists(companion(root.file, ".bak-v1")));
 }
 
 TEST_CASE("a database written by a newer KPB is refused", "[db]") {
     TestRoot root;
-    REQUIRE(Database::open_for_writing(root.file, root.lock));
+    REQUIRE(Database::open_for_writing(root.opened(), root.lock));
     {
         auto connection = SqliteConnection::open(root.file, OpenMode::ReadWrite).value();
         REQUIRE(connection.execute("PRAGMA user_version = 99"));
     }
 
-    const auto for_writing = Database::open_for_writing(root.file, root.lock);
+    const auto for_writing = Database::open_for_writing(root.opened(), root.lock);
     REQUIRE_FALSE(for_writing);
     CHECK(for_writing.error().code() == ErrorCode::DatabaseTooNew);
 
-    const auto read_only = Database::open_read_only(root.file);
+    const auto read_only = Database::open_read_only_in(root.directory.path());
     REQUIRE_FALSE(read_only);
     CHECK(read_only.error().code() == ErrorCode::DatabaseTooNew);
 }
 
 TEST_CASE("read-only access to a missing database is reported", "[db]") {
     const kpb::tests::TemporaryDirectory directory;
-    const auto database = Database::open_read_only(directory.path() / "kpb.db");
+    const auto database = Database::open_read_only_in(directory.path());
     REQUIRE_FALSE(database);
     CHECK(database.error().code() == ErrorCode::DatabaseNotFound);
 }
 
 TEST_CASE("read-only access refuses a database that still needs migrating", "[db]") {
     TestRoot root;
-    REQUIRE(Database::open_for_writing(root.file, root.lock));
+    REQUIRE(Database::open_for_writing(root.opened(), root.lock));
     {
         auto connection = SqliteConnection::open(root.file, OpenMode::ReadWrite).value();
         REQUIRE(connection.execute("PRAGMA user_version = 0"));
     }
 
-    const auto database = Database::open_read_only(root.file);
+    const auto database = Database::open_read_only_in(root.directory.path());
     REQUIRE_FALSE(database);
     CHECK(database.error().code() == ErrorCode::DatabaseOutdated);
 }
@@ -159,7 +165,7 @@ TEST_CASE("the database can be read without write permission (D12)", "[db]") {
     }
 
     TestRoot root;
-    REQUIRE(Database::open_for_writing(root.file, root.lock));
+    REQUIRE(Database::open_for_writing(root.opened(), root.lock));
 
     const auto read_only = std::filesystem::perms::owner_read | std::filesystem::perms::group_read |
                            std::filesystem::perms::others_read;
@@ -171,7 +177,28 @@ TEST_CASE("the database can be read without write permission (D12)", "[db]") {
                                                 std::filesystem::perms::group_exec |
                                                 std::filesystem::perms::others_exec);
 
-    const auto database = Database::open_read_only(root.file);
+    const auto database = Database::open_read_only_in(root.directory.path());
     REQUIRE(database);
     CHECK(database->schema_version() == kpb::db::current_schema_version());
+}
+
+TEST_CASE("a database directory others can write to is refused (D181)", "[db]") {
+    const kpb::tests::TemporaryDirectory root;
+    std::filesystem::create_directories(root.path() / "var/lib/kpb");
+    std::filesystem::permissions(root.path() / "var/lib/kpb", std::filesystem::perms::all);
+    auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    const auto directory = kpb::db::DatabaseDirectory::prepare(opened);
+    REQUIRE_FALSE(directory);
+    CHECK(directory.error().code() == ErrorCode::DatabaseDirectoryUnsafe);
+}
+
+TEST_CASE("a symlink in the root never leads the database out of it (D181)", "[db]") {
+    const kpb::tests::TemporaryDirectory root;
+    const kpb::tests::TemporaryDirectory outside;
+    std::filesystem::create_directory_symlink(outside.path(), root.path() / "var");
+    auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    auto directory = kpb::db::DatabaseDirectory::prepare(opened);
+    // The absolute target is resolved inside the root, where it is the link itself.
+    REQUIRE_FALSE(directory);
+    CHECK(std::filesystem::is_empty(outside.path()));
 }

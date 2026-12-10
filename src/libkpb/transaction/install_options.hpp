@@ -9,6 +9,7 @@
 #include <sys/types.h>
 
 #include "db/install_reason.hpp"
+#include "transaction/transaction_events.hpp"
 
 namespace kpb::transaction {
 
@@ -28,6 +29,7 @@ struct InstallOptions {
     std::string machine;
     /// The owner hook files must have: root (D56). Tests pass their own UID.
     uid_t hook_owner = 0;
+    TransactionEvents events;
 };
 
 } // namespace kpb::transaction

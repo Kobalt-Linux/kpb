@@ -278,4 +278,5 @@ em vez de ser apagado.
 
 Detalhes (D113): o hash antigo vem da tabela `backups` ou, se o caminho não era `backup`
 na versão antiga, do `files` dela. Um caminho de `backup` que no disco não é arquivo comum
-é conflito. `.kpbnew` e `.kpbsave` já existentes são sobrescritos.
+é conflito. `.kpbnew` e `.kpbsave` já existentes são sobrescritos. Um `<caminho>.kpb-tmp` no
+disco é conflito, a menos que a última transação tenha falhado e o deixado lá (D192).

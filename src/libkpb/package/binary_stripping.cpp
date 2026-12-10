@@ -10,11 +10,14 @@
 #include <vector>
 
 #include "package/elf_reader.hpp"
-#include "process/command.hpp"
+#include "process/process_runner.hpp"
+#include "process/system_environment.hpp"
 
 namespace kpb::package {
 
 namespace {
+
+constexpr std::string_view strip_program = "/usr/bin/strip";
 
 constexpr std::string_view ar_magic = "!<arch>\n";
 
@@ -65,6 +68,7 @@ core::Expected<void> strip_binaries(const std::filesystem::path& root) {
                                            {root.string(), std::to_string(error.value())}));
     }
 
+    const std::vector<std::string> environment = process::system_environment();
     for (const auto& file : files) {
         const auto option = strip_option_for(file);
         if (!option) {
@@ -73,8 +77,18 @@ core::Expected<void> strip_binaries(const std::filesystem::path& root) {
         if (!*option) {
             continue;
         }
-        const std::array<std::string, 3> command = {"strip", std::string(**option), file.string()};
-        if (auto stripped = process::run_command(command); !stripped) {
+        // A fixed program and a clean environment, as for the phases: the result
+        // must not depend on who runs the build (D188).
+        const std::array<std::string, 3> command = {std::string(strip_program),
+                                                    std::string(**option), file.string()};
+        if (auto stripped = process::run_process({.arguments = command,
+                                                  .root = std::nullopt,
+                                                  .working_directory = "/",
+                                                  .environment = environment,
+                                                  .standard_input = std::nullopt,
+                                                  .detached = true,
+                                                  .output_copy = std::nullopt});
+            !stripped) {
             return stripped;
         }
     }

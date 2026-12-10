@@ -16,6 +16,8 @@ namespace kpb::fs {
 class FileReader {
 public:
     [[nodiscard]] static core::Expected<FileReader> open(const std::filesystem::path& file);
+    /// Reads from a file already open; `file` names it in errors.
+    [[nodiscard]] static FileReader adopt(std::filesystem::path file, FileDescriptor descriptor);
 
     /// Fills `buffer` as far as possible. Returns how many bytes were read; 0
     /// means the end of the file.

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "accounts/system_id_ranges.hpp"
 
-#include <fstream>
 #include <limits>
 #include <sstream>
 #include <string>
@@ -35,12 +34,16 @@ std::uint32_t* field_for(SystemIdRanges& ranges, const std::string& key) noexcep
 
 } // namespace
 
-core::Expected<SystemIdRanges> read_system_id_ranges(const std::filesystem::path& etc_directory) {
+core::Expected<SystemIdRanges> read_system_id_ranges(const fs::RootDirectory& root) {
     SystemIdRanges ranges;
-    std::ifstream file(etc_directory / "login.defs");
-    if (!file) {
+    auto text = fs::read_text_below(root, "etc/login.defs");
+    if (!text) {
+        return std::unexpected(text.error());
+    }
+    if (!*text) {
         return ranges;
     }
+    std::istringstream file(**text);
 
     std::string line;
     while (std::getline(file, line)) {

@@ -25,7 +25,7 @@ TestPackage named(const std::string& name) {
 }
 
 InstallReason reason_of(const TestRoot& root, const std::string& name) {
-    auto database = kpb::db::Database::open_read_only(kpb::db::database_file(root.path())).value();
+    auto database = kpb::db::Database::open_read_only_in(root.path()).value();
     kpb::db::PackageStore store(database);
     const auto found = store.find(name).value();
     REQUIRE(found);
@@ -33,7 +33,7 @@ InstallReason reason_of(const TestRoot& root, const std::string& name) {
 }
 
 std::size_t history_size(const TestRoot& root) {
-    auto database = kpb::db::Database::open_read_only(kpb::db::database_file(root.path())).value();
+    auto database = kpb::db::Database::open_read_only_in(root.path()).value();
     kpb::db::TransactionLog log(database);
     return log.history().value().size();
 }
@@ -52,7 +52,7 @@ TEST_CASE("mark changes the reason and records it (D42, D54)", "[integration]") 
     CHECK(reason_of(root, "lib") == InstallReason::Dependency);
     CHECK(reason_of(root, "tool") == InstallReason::Dependency);
 
-    auto database = kpb::db::Database::open_read_only(kpb::db::database_file(root.path())).value();
+    auto database = kpb::db::Database::open_read_only_in(root.path()).value();
     kpb::db::TransactionLog log(database);
     const auto entry = log.history().value().back();
     CHECK(entry.command == "kpb mark lib tool --deps");

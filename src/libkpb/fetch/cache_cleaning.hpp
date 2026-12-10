@@ -37,6 +37,7 @@ struct CacheEntry {
 
 /// Removes the entries; each one that cannot be removed is a warning and the
 /// rest go on (D175).
-[[nodiscard]] std::vector<core::Warning> remove_cache_entries(const std::vector<CacheEntry>& entries);
+[[nodiscard]] std::vector<core::Warning>
+remove_cache_entries(const std::vector<CacheEntry>& entries);
 
 } // namespace kpb::fetch

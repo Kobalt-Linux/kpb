@@ -7,6 +7,7 @@
 
 #include <unistd.h>
 
+#include "display_text.hpp"
 #include "i18n/error_messages.hpp"
 #include "i18n/translation.hpp"
 #include "i18n/warning_messages.hpp"
@@ -14,25 +15,25 @@
 namespace kpb::cli {
 
 void print_error(std::string_view text) {
-    std::cerr << i18n::tr("error: ") << text << '\n';
+    std::cerr << i18n::tr("error: ") << escape_controls(text, LineBreaks::Kept) << '\n';
 }
 
 void print_error(const core::Error& error) {
-    print_error(i18n::describe(error));
+    print_error(i18n::describe(displayable(error)));
 }
 
 void print_warnings(std::span<const core::Warning> warnings) {
     for (const core::Warning& warning : warnings) {
-        std::cerr << i18n::tr("warning: ") << i18n::describe(warning) << '\n';
+        std::cerr << i18n::tr("warning: ") << i18n::describe(displayable(warning)) << '\n';
     }
 }
 
 void print_message(std::string_view text) {
-    std::cerr << text << '\n';
+    std::cerr << escape_controls(text, LineBreaks::Kept) << '\n';
 }
 
 void print_result(std::string_view text) {
-    std::cout << text << '\n';
+    std::cout << escape_controls(text, LineBreaks::Kept) << '\n';
 }
 
 Confirmation confirm(const ConfirmationRequest& request) {

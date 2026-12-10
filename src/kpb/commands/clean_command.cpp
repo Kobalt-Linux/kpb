@@ -11,10 +11,10 @@
 
 #include "db/package_store.hpp"
 #include "fetch/cache_cleaning.hpp"
-#include "package/package_file_name.hpp"
 #include "i18n/translation.hpp"
 #include "install_paths.hpp"
 #include "installed_database.hpp"
+#include "package/package_file_name.hpp"
 #include "package_display.hpp"
 #include "settings_loader.hpp"
 #include "terminal.hpp"
@@ -28,8 +28,8 @@ constexpr std::string_view package_cache = "/var/cache/kpb/pkg";
 
 /// "<name>-<pkgver>-<pkgrel>-<arch>.kpkg.tar.zst" of each installed package
 /// in the --root database (D172).
-core::Expected<std::set<std::string, std::less<>>> installed_file_names(
-    const std::filesystem::path& root) {
+core::Expected<std::set<std::string, std::less<>>>
+installed_file_names(const std::filesystem::path& root) {
     std::set<std::string, std::less<>> names;
     auto database = open_installed_database(root);
     if (!database || !*database) {
@@ -62,15 +62,14 @@ std::uint64_t total_bytes(const std::vector<fetch::CacheEntry>& entries) {
 ExitStatus run_clean(const Invocation& invocation) {
     const Identity identity = current_identity();
     const auto settings = load_build_settings(
-        {.system_directory = config_directory, .general_file = invocation.global.config},
-        identity);
+        {.system_directory = config_directory, .general_file = invocation.global.config}, identity);
     if (!settings) {
         print_error(settings.error());
         return exit_status_for(settings.error());
     }
     fetch::CacheCleanRequest request{
-        .package_cache = identity.is_root ? std::optional<std::filesystem::path>(package_cache)
-                                          : std::nullopt,
+        .package_cache =
+            identity.is_root ? std::optional<std::filesystem::path>(package_cache) : std::nullopt,
         .source_cache = settings->source_cache,
         .installed_packages = {},
         .all = invocation.has("--all")};
@@ -88,7 +87,9 @@ ExitStatus run_clean(const Invocation& invocation) {
         print_message(i18n::tr("Nothing to clean."));
         return ExitStatus::Success;
     }
-    print_message(i18n::fill(i18n::tr("{0} cache entries will be removed, freeing {1}."),
+    print_message(i18n::fill(i18n::tr_plural("{0} cache entry will be removed, freeing {1}.",
+                                             "{0} cache entries will be removed, freeing {1}.",
+                                             entries.size()),
                              {{std::to_string(entries.size()), size_text(total_bytes(entries))}}));
     switch (confirm({.assume_yes = invocation.global.yes, .break_deps = false})) {
     case Confirmation::Accepted:

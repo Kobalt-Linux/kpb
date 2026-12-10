@@ -18,13 +18,16 @@ para lógica que é exclusiva daquele pacote.
 - Só são lidos arquivos `*.hook`.
 - O **nome do arquivo** identifica o hook (ex.: `30-ldconfig.hook`). Um arquivo com o
   mesmo nome em `/etc/kpb/hooks/` **substitui** o de `/usr/share/kpb/hooks/`, e um
-  symlink para `/dev/null` **desativa** o hook (D56).
+  symlink para `/dev/null` **desativa** o hook (D56). Fora isso, um hook que é symlink
+  é ignorado com aviso (D183).
 - Os hooks rodam em ordem alfabética do nome do arquivo, independentemente do
   diretório. A convenção é usar prefixo numérico.
 - **Permissões (D56):** um arquivo de hook que não pertence ao root, ou que pode ser
   escrito por grupo ou por outros, é ignorado com aviso. A mesma regra vale para os
-  dois diretórios. Um hook roda como root, então um arquivo gravável por outros seria
-  uma escalada de privilégio.
+  dois diretórios e para todos os diretórios acima deles, até a raiz (D183). Um hook
+  roda como root, então um arquivo gravável por outros seria uma escalada de
+  privilégio. O arquivo é aberto sem seguir symlink, e a checagem vale para o arquivo
+  aberto, que é o mesmo que é lido.
 
 ## Formato
 
@@ -100,7 +103,7 @@ em `usr/lib` menos `debug`.
 - Os hooks rodam como root, com ambiente limpo, diretório atual `/` e
   `PATH=/usr/bin:/usr/sbin` (D56). Com `--root`, rodam em `chroot` nessa raiz. Se o
   executável de `Exec` não existir na raiz, o hook é pulado com aviso.
-- Um hook cujo `Depends` não está satisfeito é pulado e aparece no log, sem aviso.
+- Um hook cujo `Depends` não está satisfeito é pulado sem aviso (D178).
 - **`PreTransaction`**: usa os hooks que já estavam instalados antes da transação. Uma
   falha gera aviso e a transação continua, a menos que o hook tenha `AbortOnFail`.
 - **`PostTransaction`**: o KPB lê os diretórios de novo depois da extração. Assim, hooks

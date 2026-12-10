@@ -78,6 +78,18 @@ TEST_CASE("running transactions are found until they finish", "[db]") {
     CHECK(entry.break_deps);
 }
 
+TEST_CASE("a done transaction never turns failed (D190)", "[db]") {
+    kpb::tests::TestDatabase test;
+    TransactionLog log(test.database());
+    const auto id = log.begin("kpb install zlib", false, upgrade_items(), 1000).value();
+    REQUIRE(log.finish(id, TransactionStatus::Done, 1010));
+
+    REQUIRE(log.finish(id, TransactionStatus::Failed, 1020));
+    const auto entry = log.history().value().front();
+    CHECK(entry.status == TransactionStatus::Done);
+    CHECK(entry.finished_at == 1010);
+}
+
 TEST_CASE("finishing an unknown transaction is reported", "[db]") {
     kpb::tests::TestDatabase test;
     const auto finished = TransactionLog(test.database()).finish(42, TransactionStatus::Done, 1);

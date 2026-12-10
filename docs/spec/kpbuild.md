@@ -190,7 +190,8 @@ cada binário privilegiado da distribuição fica visível numa linha de receita
   nome do arquivo local, que precisa ser um nome simples, sem `/` (D123). Downloads usam
   `https`, `http` ou `ftp` (D125), seguem até 10 redirecionamentos para esses mesmos
   protocolos e sempre verificam o certificado TLS (D138–D146).
-- Cada fonte ganha um symlink em `$srcdir/<nome>`, além da extração (D126).
+- Cada fonte é copiada para `$srcdir/<nome>`, além da extração (D126, D193). Uma entrada
+  do cache com hash errado é baixada de novo.
 
 ## Fora do 1º marco
 

@@ -25,6 +25,11 @@ struct UserIds {
 /// (docs/arquitetura.md, 2.2): setgroups(0, NULL), setresgid() and setresuid()
 /// to `user`, then PR_SET_NO_NEW_PRIVS. If any step fails, `work` never runs.
 ///
+/// When called as root, that child is the first process of a new PID namespace:
+/// when it ends, the kernel kills every process it left behind, so nothing of
+/// one build survives into the next (D33, D184). Where no namespace can be
+/// made, the child kills every process of `user` before it ends instead.
+///
 /// Returns the bytes `work` returned. Fails with PrivilegeDropFailed if the
 /// identity could not be changed, ProcessKilled if the child died by a signal,
 /// and ProcessFailed if it ended in any other unexpected way.

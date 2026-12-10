@@ -30,6 +30,10 @@ std::string tr(const char* source) {
     return ::dgettext(domain(), source);
 }
 
+std::string tr_plural(const char* singular, const char* plural, std::uint64_t count) {
+    return ::dngettext(domain(), singular, plural, static_cast<unsigned long>(count));
+}
+
 std::string fill(std::string_view pattern, std::span<const std::string> params) {
     // Unused arguments are allowed by std::format, so a fixed, padded set
     // serves every message.

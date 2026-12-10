@@ -7,6 +7,7 @@
 #include "db/package_store.hpp"
 #include "db/sql_transaction.hpp"
 #include "db/transaction_item.hpp"
+#include "transaction/database_checkpoint.hpp"
 #include "transaction/transaction_history.hpp"
 #include "transaction/transaction_session.hpp"
 
@@ -57,10 +58,7 @@ core::Expected<void> apply(db::Database& database, TransactionHistory& history,
     if (auto done = history.record_done({}); !done) {
         return done;
     }
-    if (auto committed = sql->commit(); !committed) {
-        return committed;
-    }
-    return database.checkpoint();
+    return sql->commit();
 }
 
 } // namespace
@@ -90,6 +88,9 @@ core::Expected<TransactionResult> mark_packages(const MarkOptions& options) {
         return std::unexpected(applied.error());
     }
     result.transaction_id = history->id();
+    if (auto warning = checkpoint_after_commit(session->database())) {
+        result.warnings.push_back(std::move(*warning));
+    }
     return result;
 }
 

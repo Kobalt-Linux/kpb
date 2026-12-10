@@ -56,6 +56,9 @@ core::Expected<HookRunResult> run_hook(const Hook& hook, std::span<const std::st
         return result;
     }
 
+    if (context.started) {
+        context.started(hook);
+    }
     const std::vector<std::string> environment = process::system_environment();
     const std::string input = hook.needs_targets ? one_per_line(targets) : std::string{};
     const process::ProcessOptions options{

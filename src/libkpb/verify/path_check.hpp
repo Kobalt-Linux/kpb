@@ -6,13 +6,14 @@
 
 #include "db/directory_record.hpp"
 #include "db/file_record.hpp"
+#include "fs/root_directory.hpp"
 #include "verify/finding.hpp"
 
 namespace kpb::verify {
 
 /// Where a path is checked and for which package.
 struct PathContext {
-    const std::filesystem::path& root;
+    const fs::RootDirectory& root;
     const std::string& package;
     bool is_backup = false; ///< A content change is then a note (D163).
 };

@@ -44,8 +44,7 @@ public:
     }
 
     void unverified(int error_number) {
-        add(FindingKind::Unverified, WarningCode::VerifyUnreadable,
-            {std::to_string(error_number)});
+        add(FindingKind::Unverified, WarningCode::VerifyUnreadable, {std::to_string(error_number)});
     }
 
     [[nodiscard]] bool is_backup() const noexcept { return context_.is_backup; }
@@ -121,7 +120,7 @@ void check_attributes(const struct stat& status, const RecordedAttributes& recor
 }
 
 /// Size, then content: a different size already means different content.
-void check_contents(const std::filesystem::path& full, const struct stat& status,
+void check_contents(const fs::RootDirectory& root, const struct stat& status,
                     const db::FileRecord& file, PathFindings& findings) {
     const auto size = static_cast<std::uint64_t>(status.st_size);
     if (size != file.size) {
@@ -133,7 +132,7 @@ void check_contents(const std::filesystem::path& full, const struct stat& status
         }
         return;
     }
-    const auto hash = transaction::hash_of_regular_file(full);
+    const auto hash = transaction::hash_of_regular_file(root, file.path);
     if (!hash) {
         findings.unverified(error_number_of(hash.error()));
         return;
@@ -157,14 +156,13 @@ void check_capabilities(const std::filesystem::path& full, const db::FileRecord&
     }
     std::optional<std::vector<std::uint8_t>> expected;
     if (file.caps) {
-        expected = package::capability_xattr_from_text(*file.caps).value_or(
-            std::vector<std::uint8_t>{});
+        expected =
+            package::capability_xattr_from_text(*file.caps).value_or(std::vector<std::uint8_t>{});
     }
     const bool same = expected && *found ? package::same_capabilities(*expected, **found)
                                          : expected.has_value() == found->has_value();
     if (!same) {
-        findings.divergence(WarningCode::VerifyCapabilitiesDiffer,
-                            {file.caps.value_or("none")});
+        findings.divergence(WarningCode::VerifyCapabilitiesDiffer, {file.caps.value_or("none")});
     }
 }
 
@@ -187,7 +185,7 @@ void check_link(const std::filesystem::path& full, const db::FileRecord& file,
 void check_file(const PathContext& context, const db::FileRecord& file,
                 std::vector<Finding>& findings) {
     PathFindings path(context, "/" + file.path, findings);
-    const std::filesystem::path full = context.root / file.path;
+    const std::filesystem::path full = context.root.shown(file.path);
     const auto status = status_of(full, path);
     if (!status) {
         return;
@@ -199,21 +197,21 @@ void check_file(const PathContext& context, const db::FileRecord& file,
         return;
     }
     // A symlink's own mode means nothing on Linux.
-    check_attributes(*status,
-                     {.mode = file.mode, .uid = file.uid, .gid = file.gid, .compare_mode = !is_link},
-                     path);
+    check_attributes(
+        *status, {.mode = file.mode, .uid = file.uid, .gid = file.gid, .compare_mode = !is_link},
+        path);
     if (is_link) {
         check_link(full, file, path);
         return;
     }
-    check_contents(full, *status, file, path);
+    check_contents(context.root, *status, file, path);
     check_capabilities(full, file, path);
 }
 
 void check_directory(const PathContext& context, const db::DirectoryRecord& directory,
                      std::vector<Finding>& findings) {
     PathFindings path(context, "/" + directory.path, findings);
-    const auto status = status_of(context.root / directory.path, path);
+    const auto status = status_of(context.root.shown(directory.path), path);
     if (!status) {
         return;
     }

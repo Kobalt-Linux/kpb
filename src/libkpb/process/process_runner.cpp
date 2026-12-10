@@ -89,14 +89,27 @@ struct ChildPipes {
     if (::chdir(options.working_directory.c_str()) != 0) {
         report(errno);
     }
+    if (options.detached && ::setsid() < 0) {
+        report(errno);
+    }
     if (pipes.input != nullptr && ::dup2(pipes.input->read_end.get(), STDIN_FILENO) < 0) {
         report(errno);
+    }
+    if (pipes.input == nullptr && options.detached) {
+        const int nothing = ::open("/dev/null", O_RDONLY | O_CLOEXEC);
+        if (nothing < 0 || ::dup2(nothing, STDIN_FILENO) < 0) {
+            report(errno);
+        }
     }
     if (pipes.logged != nullptr && (::dup2(pipes.logged->write_end.get(), STDERR_FILENO) < 0 ||
                                     ::dup2(pipes.logged->write_end.get(), STDOUT_FILENO) < 0)) {
         report(errno);
     }
     if (pipes.output != nullptr && ::dup2(pipes.output->write_end.get(), STDOUT_FILENO) < 0) {
+        report(errno);
+    }
+    // Close-on-exec rather than closed: `error_report` must work until execve().
+    if (::close_range(STDERR_FILENO + 1, ~0U, CLOSE_RANGE_CLOEXEC) != 0) {
         report(errno);
     }
     ::execve(prepared.argv.front(), prepared.argv.data(), prepared.envp.data());
@@ -230,7 +243,12 @@ core::Expected<void> run(const ProcessOptions& options, std::string* output) {
     }
 
     auto text = drain(streams.collected, streams.logged, options, program);
-    if (auto ended = wait_for(child, program); !ended) {
+    auto ended = wait_for(child, program);
+    if (options.detached) {
+        // The child led its own process group; what is left of it goes (D184).
+        ::kill(-child, SIGKILL);
+    }
+    if (!ended) {
         return ended;
     }
     if (!text) {

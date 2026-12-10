@@ -45,6 +45,7 @@ enum class ErrorCode : std::uint8_t {
     DirectoryCreationFailed, ///< Params: directory, errno.
     LockBusy,                ///< Another transaction holds the lock. Params: lock file.
     LockFailed,              ///< The lock could not be taken. Params: lock file, errno.
+    DatabaseDirectoryUnsafe, ///< Not ours, or writable by others (D181). Params: directory.
     DatabaseNotFound,        ///< Read-only open of a missing database. Params: file.
     DatabaseOpenFailed,      ///< Params: file, SQLite message.
     DatabaseQueryFailed,     ///< Params: SQLite message.
@@ -122,6 +123,7 @@ enum class ErrorCode : std::uint8_t {
 
     // transaction module: execution
     InstallScriptFailed,  ///< A pre_* function failed (D17). Params: package, function.
+    SymlinkOnPath,        ///< A directory on the way is a symlink (D110, D181). Params: path.
     FileRenameFailed,     ///< Params: path, errno.
     FileRemoveFailed,     ///< Params: path, errno.
     FileAttributesFailed, ///< chown, chmod or capabilities. Params: path, errno.
@@ -149,6 +151,7 @@ enum class ErrorCode : std::uint8_t {
     BuildRecipeSpecialFile,   ///< FIFO, device or socket in the recipe (D131). Params: path.
     BuildMissingDependencies, ///< Params: every dependency that is not installed.
     BuildPhaseFailed,         ///< Params: phase function.
+    BuildOutputUnsafe,        ///< Not a plain file of the build (D185). Params: path.
     BuildUserMissing,         ///< The build user does not exist (D14). Params: user.
     BuildWorkerFailed,        ///< The unprivileged build process died or answered badly.
 

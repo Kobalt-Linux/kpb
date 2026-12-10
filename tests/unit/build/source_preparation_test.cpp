@@ -109,7 +109,7 @@ TEST_CASE("an archive cannot write outside $srcdir", "[build]") {
     }
 }
 
-TEST_CASE("every source is linked in $srcdir and archives are extracted (D126)", "[build]") {
+TEST_CASE("every source is copied to $srcdir and archives are extracted (D126, D193)", "[build]") {
     const ExtractionTest test;
     const auto archive = test.archive({kpb::tests::file_entry("inner.txt", "inner\n")});
     const auto copy = archive.parent_path() / "kept.tar.gz";
@@ -123,8 +123,12 @@ TEST_CASE("every source is linked in $srcdir and archives are extracted (D126)",
         {.name = "fix.patch", .file = patch, .extract = true},
     };
     REQUIRE(prepare_sources(sources, test.srcdir()));
-    CHECK(std::filesystem::read_symlink(test.srcdir() / "source.tar.gz") == archive);
-    CHECK(std::filesystem::read_symlink(test.srcdir() / "kept.tar.gz") == copy);
+    CHECK(std::filesystem::is_regular_file(
+        std::filesystem::symlink_status(test.srcdir() / "source.tar.gz")));
+    CHECK(read(test.srcdir() / "kept.tar.gz") == read(copy));
+    // Writing to the copy leaves the source as it was.
+    std::ofstream(test.srcdir() / "kept.tar.gz", std::ios::app) << "changed";
+    CHECK(read(test.srcdir() / "kept.tar.gz") != read(copy));
     CHECK(read(test.srcdir() / "fix.patch") == "patch\n");
     CHECK(read(test.srcdir() / "inner.txt") == "inner\n");
 }

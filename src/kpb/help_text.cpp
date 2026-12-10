@@ -36,10 +36,18 @@ Commands:
 Options:
   --root <dir>         operate on another root
   --config <file>      use another kpb.conf
-  --yes                do not ask for confirmation
-  --break-deps         turn dependency checks off (install, remove, build --install)
+  --yes                do not ask for confirmation (except with --break-deps)
+  --break-deps         turn dependency checks off (install, remove, build --install);
+                       always confirmed on a terminal
   -h, --help           show this help
-  --version            show the version)");
+  --version            show the version
+
+Exit status:
+  0  success
+  1  error
+  2  incorrect usage
+  3  another transaction holds the lock
+  4  refused by a check (dependency, breakage, conflict, owner))");
 }
 
 } // namespace kpb::cli

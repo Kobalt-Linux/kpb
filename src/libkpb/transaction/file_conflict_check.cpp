@@ -7,6 +7,8 @@
 
 #include <sys/stat.h>
 
+#include "transaction/staged_changes.hpp"
+
 namespace kpb::transaction {
 
 namespace {
@@ -67,8 +69,9 @@ private:
 class ConflictChecker {
 public:
     ConflictChecker(const std::filesystem::path& root, db::PackageStore& store,
-                    std::span<const InspectedPackage> arriving)
-        : root_(root), store_(store), packages_(arriving), paths_(arriving) {}
+                    std::span<const InspectedPackage> arriving, LeftoverFiles leftovers)
+        : root_(root), store_(store), packages_(arriving), paths_(arriving), leftovers_(leftovers) {
+    }
 
     core::Expected<std::vector<core::Error>> run() {
         for (const InspectedPackage& package : packages_) {
@@ -103,6 +106,7 @@ private:
             }
         }
 
+        check_temporary(entry, name);
         const DiskType type = disk_type_of(root_ / entry.path);
         if (type == DiskType::Missing) {
             return {};
@@ -132,6 +136,19 @@ private:
         return {};
     }
 
+    /// The extraction writes <path>.kpb-tmp, deleting what is there first: only a
+    /// file the last, failed, transaction left may be deleted (D192).
+    void check_temporary(const package::ManifestEntry& entry, const std::string& package) {
+        const std::string temporary = temporary_name_of(entry.path);
+        const DiskType type = disk_type_of(root_ / temporary);
+        if (type == DiskType::Missing) {
+            return;
+        }
+        if (type == DiskType::Directory || leftovers_ == LeftoverFiles::NotExpected) {
+            add(core::ErrorCode::FileExistsOnDisk, {temporary, package});
+        }
+    }
+
     void add(core::ErrorCode code, std::vector<std::string> params) {
         problems_.emplace_back(code, std::move(params));
     }
@@ -140,6 +157,7 @@ private:
     db::PackageStore& store_;
     std::span<const InspectedPackage> packages_;
     ArrivingPaths paths_;
+    LeftoverFiles leftovers_;
     std::vector<core::Error> problems_;
 };
 
@@ -147,8 +165,8 @@ private:
 
 core::Expected<std::vector<core::Error>>
 check_file_conflicts(const std::filesystem::path& root, db::PackageStore& store,
-                     std::span<const InspectedPackage> arriving) {
-    return ConflictChecker(root, store, arriving).run();
+                     std::span<const InspectedPackage> arriving, LeftoverFiles leftovers) {
+    return ConflictChecker(root, store, arriving, leftovers).run();
 }
 
 } // namespace kpb::transaction

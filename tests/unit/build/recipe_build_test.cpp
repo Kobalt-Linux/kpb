@@ -228,6 +228,14 @@ TEST_CASE("missing build dependencies are all listed (D130)", "[build]") {
     CHECK(without_check.error().error.params() == std::vector<std::string>{"glibc", "cmake>=3"});
 }
 
+TEST_CASE("a missing dependency named twice is listed once", "[build]") {
+    BuildTest test;
+    test.write_recipe("depends=(glibc)\nmakedepends=(glibc)", all_phases);
+    const auto outcome = test.build();
+    REQUIRE_FALSE(outcome);
+    CHECK(outcome.error().error.params() == std::vector<std::string>{"glibc"});
+}
+
 TEST_CASE("a source with the wrong hash stops the build before the phases", "[build]") {
     BuildTest test;
     test.write_recipe("", all_phases);

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string_view>
 
+#include "fs/tree_removal.hpp"
 #include "package/package_file_name.hpp"
 
 namespace kpb::fetch {
@@ -26,8 +27,7 @@ bool is_real_directory(const std::filesystem::directory_entry& entry) {
 
 /// A source directory is named by the SHA-256 of its file (D124).
 bool is_source_directory_name(std::string_view name) {
-    return name.size() == sha256_hex_length &&
-           std::ranges::all_of(name, [](char character) {
+    return name.size() == sha256_hex_length && std::ranges::all_of(name, [](char character) {
                return (character >= '0' && character <= '9') ||
                       (character >= 'a' && character <= 'f');
            });
@@ -66,11 +66,11 @@ std::pair<std::uint64_t, bool> scan(const std::filesystem::path& directory) {
 void plan_packages(const CacheCleanRequest& request, const std::filesystem::path& cache,
                    std::vector<CacheEntry>& entries) {
     std::error_code error;
-    for (std::filesystem::directory_iterator walk(cache, error), end;
-         !error && walk != end; walk.increment(error)) {
+    for (std::filesystem::directory_iterator walk(cache, error), end; !error && walk != end;
+         walk.increment(error)) {
         const std::string name = walk->path().filename().string();
-        const bool known = name.ends_with(package::package_extension) ||
-                           name.ends_with(log_extension);
+        const bool known =
+            name.ends_with(package::package_extension) || name.ends_with(log_extension);
         if (!known || !is_regular_file(*walk)) {
             continue;
         }
@@ -114,13 +114,10 @@ std::vector<CacheEntry> plan_cache_cleaning(const CacheCleanRequest& request) {
 std::vector<core::Warning> remove_cache_entries(const std::vector<CacheEntry>& entries) {
     std::vector<core::Warning> warnings;
     for (const CacheEntry& entry : entries) {
-        std::error_code error;
-        // remove_all does not follow symlinks inside the directory.
-        std::filesystem::remove_all(entry.path, error);
-        if (error) {
-            warnings.emplace_back(core::WarningCode::CacheEntryNotRemoved,
-                                  std::vector<std::string>{entry.path.string(),
-                                                           std::to_string(error.value())});
+        if (const std::error_code error = fs::remove_tree(entry.path)) {
+            warnings.emplace_back(
+                core::WarningCode::CacheEntryNotRemoved,
+                std::vector<std::string>{entry.path.string(), std::to_string(error.value())});
         }
     }
     return warnings;

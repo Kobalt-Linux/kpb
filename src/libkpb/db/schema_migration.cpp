@@ -19,14 +19,14 @@ std::unexpected<core::Error> migration_failed(const std::filesystem::path& file,
                                        {file.string(), sqlite_detail(cause)}));
 }
 
-core::Expected<void> write_backup(SqliteConnection& connection,
-                                  const std::filesystem::path& backup_file) {
+core::Expected<void> write_backup(SqliteConnection& connection, const DatabaseFile& backup_file) {
     std::error_code ignored;
-    std::filesystem::remove(backup_file, ignored); // VACUUM INTO refuses an existing file
+    std::filesystem::remove(backup_file.access, ignored); // VACUUM INTO refuses an existing file
 
-    if (auto copied = connection.copy_to(backup_file); !copied) {
-        return std::unexpected(core::Error(core::ErrorCode::DatabaseBackupFailed,
-                                           {backup_file.string(), sqlite_detail(copied.error())}));
+    if (auto copied = connection.copy_to(backup_file.access); !copied) {
+        return std::unexpected(
+            core::Error(core::ErrorCode::DatabaseBackupFailed,
+                        {backup_file.shown.string(), sqlite_detail(copied.error())}));
     }
     return {};
 }
@@ -56,6 +56,11 @@ core::Expected<void> apply_migrations(SqliteConnection& connection,
     return connection.execute("COMMIT");
 }
 
+DatabaseFile backup_of(const DatabaseFile& database_file, std::int64_t version) {
+    return {.access = backup_file_for(database_file.access, version),
+            .shown = backup_file_for(database_file.shown, version)};
+}
+
 void delete_backups_older_than(const std::filesystem::path& database_file, std::int64_t version) {
     for (std::int64_t older = 1; older < version; ++older) {
         std::error_code ignored;
@@ -73,7 +78,7 @@ std::filesystem::path backup_file_for(const std::filesystem::path& database_file
 }
 
 core::Expected<std::int64_t> migrate_schema(SqliteConnection& connection,
-                                            const std::filesystem::path& database_file,
+                                            const DatabaseFile& database_file,
                                             std::span<const std::string_view> migrations) {
     const auto found = connection.query_integer("PRAGMA user_version");
     if (!found) {
@@ -83,9 +88,10 @@ core::Expected<std::int64_t> migrate_schema(SqliteConnection& connection,
     const auto target_version = static_cast<std::int64_t>(migrations.size());
 
     if (current_version > target_version) {
-        return std::unexpected(core::Error(core::ErrorCode::DatabaseTooNew,
-                                           {database_file.string(), std::to_string(current_version),
-                                            std::to_string(target_version)}));
+        return std::unexpected(
+            core::Error(core::ErrorCode::DatabaseTooNew,
+                        {database_file.shown.string(), std::to_string(current_version),
+                         std::to_string(target_version)}));
     }
     if (current_version == target_version) {
         return current_version;
@@ -94,8 +100,7 @@ core::Expected<std::int64_t> migrate_schema(SqliteConnection& connection,
     // Version 0 is a database that was just created: there is nothing to keep.
     const bool has_data = current_version > 0;
     if (has_data) {
-        if (auto backed_up =
-                write_backup(connection, backup_file_for(database_file, current_version));
+        if (auto backed_up = write_backup(connection, backup_of(database_file, current_version));
             !backed_up) {
             return std::unexpected(backed_up.error());
         }
@@ -103,11 +108,11 @@ core::Expected<std::int64_t> migrate_schema(SqliteConnection& connection,
 
     const auto pending = migrations.subspan(static_cast<std::size_t>(current_version));
     if (auto migrated = apply_migrations(connection, pending, target_version); !migrated) {
-        return migration_failed(database_file, migrated.error());
+        return migration_failed(database_file.shown, migrated.error());
     }
 
     if (has_data) {
-        delete_backups_older_than(database_file, current_version);
+        delete_backups_older_than(database_file.access, current_version);
     }
     return target_version;
 }

@@ -9,6 +9,7 @@
 #include "core/warning.hpp"
 #include "db/database.hpp"
 #include "db/transaction_lock.hpp"
+#include "fs/root_directory.hpp"
 
 namespace kpb::transaction {
 
@@ -23,6 +24,8 @@ public:
     [[nodiscard]] static core::Expected<TransactionSession> open(const std::filesystem::path& root);
 
     [[nodiscard]] db::Database& database() noexcept;
+    /// The root, held open: every path below it is reached through it (D181).
+    [[nodiscard]] const fs::RootDirectory& root() const noexcept;
 
     /// The warnings of open(), handed over once.
     [[nodiscard]] std::vector<core::Warning> take_warnings();
@@ -31,10 +34,11 @@ public:
     [[nodiscard]] static std::int64_t now();
 
 private:
-    TransactionSession(db::TransactionLock lock, db::Database database,
+    TransactionSession(fs::RootDirectory root, db::TransactionLock lock, db::Database database,
                        std::vector<core::Warning> warnings) noexcept;
 
-    db::TransactionLock lock_; // declared first, so it is released last
+    fs::RootDirectory root_;
+    db::TransactionLock lock_; // declared before the database, so it is released after it
     db::Database database_;
     std::vector<core::Warning> warnings_;
 };

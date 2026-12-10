@@ -13,8 +13,8 @@
 namespace kpb::cli {
 
 ExitStatus run_verify(const Invocation& invocation) {
-    const auto report = verify::verify_packages(
-        {.root = invocation.global.root, .names = invocation.arguments});
+    const auto report =
+        verify::verify_packages({.root = invocation.global.root, .names = invocation.arguments});
     if (!report) {
         print_error(report.error());
         return exit_status_for(report.error());
@@ -38,9 +38,17 @@ ExitStatus run_verify(const Invocation& invocation) {
             break;
         }
     }
-    print_message(i18n::fill(i18n::tr("{0} packages and {1} paths checked, {2} differences"),
-                             {{std::to_string(report->packages), std::to_string(report->paths),
-                               std::to_string(divergences)}}));
+    const std::string packages =
+        i18n::fill(i18n::tr_plural("{0} package", "{0} packages", report->packages),
+                   {{std::to_string(report->packages)}});
+    const std::string paths = i18n::fill(i18n::tr_plural("{0} path", "{0} paths", report->paths),
+                                         {{std::to_string(report->paths)}});
+    const std::string differences =
+        i18n::fill(i18n::tr_plural("{0} difference", "{0} differences", divergences),
+                   {{std::to_string(divergences)}});
+    // TRANSLATORS: {0} is "N packages", {1} "N paths" and {2} "N differences".
+    print_message(
+        i18n::fill(i18n::tr("{0} and {1} checked, {2}"), {{packages, paths, differences}}));
     return divergences == 0 ? ExitStatus::Success : ExitStatus::Failure;
 }
 

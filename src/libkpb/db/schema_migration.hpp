@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "core/expected.hpp"
+#include "db/database_directory.hpp"
 #include "db/sqlite_connection.hpp"
 
 namespace kpb::db {
@@ -25,7 +26,7 @@ namespace kpb::db {
 ///
 /// The caller must hold the transaction lock. Returns the resulting version.
 [[nodiscard]] core::Expected<std::int64_t>
-migrate_schema(SqliteConnection& connection, const std::filesystem::path& database_file,
+migrate_schema(SqliteConnection& connection, const DatabaseFile& database_file,
                std::span<const std::string_view> migrations);
 
 } // namespace kpb::db

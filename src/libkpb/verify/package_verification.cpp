@@ -8,6 +8,7 @@
 #include "db/database.hpp"
 #include "db/database_paths.hpp"
 #include "db/package_store.hpp"
+#include "fs/root_directory.hpp"
 #include "verify/path_check.hpp"
 
 namespace kpb::verify {
@@ -49,8 +50,7 @@ private:
         }
         reported.insert(name);
         const core::Warning detail =
-            now ? core::Warning(codes.moved,
-                                {name, std::to_string(recorded), std::to_string(*now)})
+            now ? core::Warning(codes.moved, {name, std::to_string(recorded), std::to_string(*now)})
                 : core::Warning(codes.missing, {name});
         findings_.push_back(
             {.package = package_, .kind = FindingKind::Divergence, .detail = detail});
@@ -64,7 +64,7 @@ private:
 };
 
 /// Checks every path of one package, in path order.
-std::size_t verify_package(const std::filesystem::path& root, const db::PackageRecord& package,
+std::size_t verify_package(const fs::RootDirectory& root, const db::PackageRecord& package,
                            const accounts::AccountNames& names, std::vector<Finding>& findings) {
     AccountCheck accounts(names, package.name, findings);
     std::size_t files = 0;
@@ -83,8 +83,8 @@ std::size_t verify_package(const std::filesystem::path& root, const db::PackageR
             accounts.group(record.group_name, record.gid);
         } else {
             const db::FileRecord& record = package.files[files++];
-            const bool is_backup = std::ranges::contains(package.backups, record.path,
-                                                         &db::BackupRecord::path);
+            const bool is_backup =
+                std::ranges::contains(package.backups, record.path, &db::BackupRecord::path);
             check_file({.root = root, .package = package.name, .is_backup = is_backup}, record,
                        findings);
             accounts.user(record.owner_name, record.uid);
@@ -118,7 +118,7 @@ core::Expected<std::vector<std::string>> names_to_check(db::PackageStore& store,
 } // namespace
 
 core::Expected<VerifyReport> verify_packages(const VerifyRequest& request) {
-    auto database = db::Database::open_read_only(db::database_file(request.root));
+    auto database = db::Database::open_read_only_in(request.root);
     if (!database) {
         if (database.error().code() == core::ErrorCode::DatabaseNotFound) {
             if (request.names.empty()) {
@@ -129,7 +129,11 @@ core::Expected<VerifyReport> verify_packages(const VerifyRequest& request) {
         }
         return std::unexpected(database.error());
     }
-    const auto names = accounts::AccountNames::load(request.root / "etc");
+    const auto root = fs::RootDirectory::open(request.root);
+    if (!root) {
+        return std::unexpected(root.error());
+    }
+    const auto names = accounts::AccountNames::load(*root);
     if (!names) {
         return std::unexpected(names.error());
     }
@@ -148,7 +152,7 @@ core::Expected<VerifyReport> verify_packages(const VerifyRequest& request) {
         if (!*package) {
             return std::unexpected(core::Error(core::ErrorCode::PackageNotFound, {name}));
         }
-        report.paths += verify_package(request.root, **package, *names, report.findings);
+        report.paths += verify_package(*root, **package, *names, report.findings);
         ++report.packages;
     }
     return report;

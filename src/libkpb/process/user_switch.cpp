@@ -3,12 +3,15 @@
 
 #include <array>
 #include <cerrno>
+#include <csignal>
+#include <cstdint>
 #include <string>
 #include <vector>
 
 #include <fcntl.h>
 #include <grp.h>
 #include <pwd.h>
+#include <sched.h>
 #include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -54,8 +57,15 @@ struct ChildPipes {
     int error;  ///< errno of a failed privilege drop.
 };
 
-[[noreturn]] void run_child(const UserIds& user, const std::function<std::string()>& work,
-                            ChildPipes pipes) {
+/// What is left of the work once it is done.
+enum class Leftovers : std::uint8_t {
+    KilledByKernel, ///< First process of a PID namespace: the kernel kills the rest.
+    KillAsUser,     ///< No namespace: every process of the user is killed (D184).
+    Kept,           ///< Not run as root: nothing was dropped, so nothing is killed.
+};
+
+[[noreturn]] void run_work(const UserIds& user, const std::function<std::string()>& work,
+                           ChildPipes pipes, Leftovers leftovers) {
     if (!drop_privileges(user)) {
         const int error_number = errno;
         [[maybe_unused]] const auto written =
@@ -63,12 +73,55 @@ struct ChildPipes {
         ::_exit(drop_failed_status);
     }
     ::close(pipes.error);
+    int status = work_failed_status;
     try {
-        const bool sent = write_all(pipes.result, work());
-        ::_exit(sent ? 0 : work_failed_status);
+        status = write_all(pipes.result, work()) ? 0 : work_failed_status;
     } catch (...) {
+        status = work_failed_status;
+    }
+    if (leftovers == Leftovers::KillAsUser && user.uid != 0) {
+        // As the build user, -1 reaches exactly the processes of that user.
+        ::kill(-1, SIGKILL);
+    }
+    ::_exit(status);
+}
+
+/// Ends this process the way `status` says the child ended.
+[[noreturn]] void end_like(int status) {
+    if (WIFSIGNALED(status)) {
+        ::signal(WTERMSIG(status), SIG_DFL);
+        ::kill(::getpid(), WTERMSIG(status));
+    }
+    ::_exit(WIFEXITED(status) ? WEXITSTATUS(status) : work_failed_status);
+}
+
+/// The child of run_as_user(). As root, it opens a new PID namespace and runs
+/// the work in its first process, whose end makes the kernel kill everything
+/// else in the namespace; it then ends the way that process did. Where no
+/// namespace can be made, as in a container without CAP_SYS_ADMIN, the work
+/// kills every process of the build user itself when it is done (D184).
+[[noreturn]] void run_child(const UserIds& user, const std::function<std::string()>& work,
+                            ChildPipes pipes) {
+    if (::geteuid() != 0) {
+        run_work(user, work, pipes, Leftovers::Kept);
+    }
+    if (::unshare(CLONE_NEWPID) != 0) {
+        run_work(user, work, pipes, Leftovers::KillAsUser);
+    }
+    const pid_t first = ::fork();
+    if (first < 0) {
         ::_exit(work_failed_status);
     }
+    if (first == 0) {
+        run_work(user, work, pipes, Leftovers::KilledByKernel);
+    }
+    int status = 0;
+    while (::waitpid(first, &status, 0) < 0) {
+        if (errno != EINTR) {
+            ::_exit(work_failed_status);
+        }
+    }
+    end_like(status);
 }
 
 std::string read_all(int descriptor) {

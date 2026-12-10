@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "db/sqlite_connection.hpp"
 
+#include <cstring>
+#include <mutex>
 #include <utility>
 
 #include <sqlite3.h>
@@ -16,6 +18,38 @@ constexpr int busy_timeout_milliseconds = 5000;
 
 std::unexpected<core::Error> query_failed(std::string message) {
     return std::unexpected(core::Error(core::ErrorCode::DatabaseQueryFailed, {std::move(message)}));
+}
+
+constexpr const char* vfs_name = "kpb";
+
+/// The unix VFS resolves the symlinks of a database path from its text (SQLite
+/// 3.39 and later). That would turn /proc/self/fd/<n> back into the path the
+/// directory had, and undo the descriptor the KPB holds (D181). An absolute path
+/// is therefore used as it is, and the kernel resolves it.
+int full_pathname_as_given(sqlite3_vfs* vfs, const char* name, int size, char* output) {
+    if (name[0] != '/') {
+        // The system VFS, which our copy was made from, is still the default.
+        return sqlite3_vfs_find(nullptr)->xFullPathname(vfs, name, size, output);
+    }
+    const std::size_t length = std::strlen(name);
+    if (std::cmp_greater_equal(length, size)) {
+        return SQLITE_CANTOPEN;
+    }
+    std::memcpy(output, name, length + 1);
+    return SQLITE_OK;
+}
+
+/// Registers, once, the system VFS with full_pathname_as_given.
+void register_vfs() {
+    static std::once_flag registered;
+    static sqlite3_vfs vfs{};
+    std::call_once(registered, [] {
+        vfs = *sqlite3_vfs_find(nullptr);
+        vfs.zName = vfs_name;
+        vfs.pNext = nullptr;
+        vfs.xFullPathname = full_pathname_as_given;
+        sqlite3_vfs_register(&vfs, 0);
+    });
 }
 
 int open_flags(OpenMode mode) noexcept {
@@ -34,15 +68,21 @@ SqliteConnection::SqliteConnection(std::unique_ptr<sqlite3, Closer> handle) noex
 
 core::Expected<SqliteConnection> SqliteConnection::open(const std::filesystem::path& file,
                                                         OpenMode mode) {
+    return open(DatabaseFile{.access = file, .shown = file}, mode);
+}
+
+core::Expected<SqliteConnection> SqliteConnection::open(const DatabaseFile& file, OpenMode mode) {
+    register_vfs();
     sqlite3* raw_handle = nullptr;
-    const int result = sqlite3_open_v2(file.c_str(), &raw_handle, open_flags(mode), nullptr);
+    const int result =
+        sqlite3_open_v2(file.access.c_str(), &raw_handle, open_flags(mode), vfs_name);
     // SQLite may return a handle even on failure; it must be closed either way.
     std::unique_ptr<sqlite3, Closer> handle(raw_handle);
 
     if (result != SQLITE_OK) {
         std::string message = handle ? sqlite3_errmsg(handle.get()) : sqlite3_errstr(result);
-        return std::unexpected(
-            core::Error(core::ErrorCode::DatabaseOpenFailed, {file.string(), std::move(message)}));
+        return std::unexpected(core::Error(core::ErrorCode::DatabaseOpenFailed,
+                                           {file.shown.string(), std::move(message)}));
     }
 
     sqlite3_extended_result_codes(handle.get(), 1);

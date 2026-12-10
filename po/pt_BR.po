@@ -35,8 +35,8 @@ msgid ".FILES, line {0}: paths are out of order"
 msgstr ".FILES, linha {0}: caminhos fora de ordem"
 
 #, c++-format
-msgid ".FILES, line {0}: the parent directory of {1} is missing"
-msgstr ".FILES, linha {0}: falta o diretório pai de {1}"
+msgid ".FILES, line {0}: the parent directory of /{1} is missing"
+msgstr ".FILES, linha {0}: falta o diretório pai de /{1}"
 
 #, c++-format
 msgid ".KPKGINFO, line {0}: invalid line"
@@ -57,6 +57,70 @@ msgstr ".KPKGINFO, linha {0}: chave {1} desconhecida"
 #, c++-format
 msgid ".KPKGINFO: missing {0}"
 msgstr ".KPKGINFO: falta {0}"
+
+#, c++-format
+msgid "/{0} belongs to account {1}, which no dependency creates"
+msgstr "/{0} pertence à conta {1}, que nenhuma dependência cria"
+
+#, c++-format
+msgid "/{0} changed while the package was being made"
+msgstr "/{0} mudou enquanto o pacote era gerado"
+
+#, c++-format
+msgid "/{0} contains the path of the build directory"
+msgstr "/{0} contém o caminho do diretório de build"
+
+#, c++-format
+msgid "/{0} could not be removed and was left on disk: {1}"
+msgstr "não foi possível remover /{0}, que ficou no disco: {1}"
+
+#, c++-format
+msgid "/{0} does not match its {1} in .FILES"
+msgstr "/{0} não confere com seu {1} no .FILES"
+
+#, c++-format
+msgid "/{0} has a soname that cannot be a so: name: {1}"
+msgstr "/{0} tem um soname que não pode virar nome so: {1}"
+
+#, c++-format
+msgid "/{0} has {1}, which the recipe does not declare in attrs"
+msgstr "/{0} tem {1}, que a receita não declara em attrs"
+
+#, c++-format
+msgid "/{0} is an ELF file in an architecture-independent package"
+msgstr "/{0} é um arquivo ELF num pacote independente de arquitetura"
+
+#, c++-format
+msgid "/{0} is in .FILES but not in the package"
+msgstr "/{0} está no .FILES, mas não no pacote"
+
+#, c++-format
+msgid "/{0} is in both {1} and {2}"
+msgstr "/{0} está em {1} e em {2}"
+
+#, c++-format
+msgid "/{0} is in the package but not in .FILES"
+msgstr "/{0} está no pacote, mas não no .FILES"
+
+#, c++-format
+msgid "/{0} needs {1} by path; it is not a so: dependency"
+msgstr "/{0} precisa de {1} pelo caminho; não é uma dependência so:"
+
+#, c++-format
+msgid "/{0} on disk is not of the type {1} installs"
+msgstr "/{0} no disco não é do tipo que {1} instala"
+
+#, c++-format
+msgid "/{0} was modified and was kept as /{0}.kpbsave"
+msgstr "/{0} foi modificado e foi mantido como /{0}.kpbsave"
+
+#, c++-format
+msgid "/{0} was modified; the new version was saved as /{0}.kpbnew"
+msgstr "/{0} foi modificado; a nova versão foi salva como /{0}.kpbnew"
+
+#, c++-format
+msgid "==> {0}"
+msgstr "==> {0}"
 
 #, c++-format
 msgid "==> {0}()"
@@ -95,6 +159,10 @@ msgstr "Descrição"
 
 msgid "Explicitly installed"
 msgstr "Instalado explicitamente"
+
+#, c++-format
+msgid "Files with special privileges ({0}):"
+msgstr "Arquivos com privilégios especiais ({0}):"
 
 msgid "Install date"
 msgstr "Data da instalação"
@@ -184,10 +252,18 @@ msgid ""
 "Options:\n"
 "  --root <dir>         operate on another root\n"
 "  --config <file>      use another kpb.conf\n"
-"  --yes                do not ask for confirmation\n"
-"  --break-deps         turn dependency checks off (install, remove, build --install)\n"
+"  --yes                do not ask for confirmation (except with --break-deps)\n"
+"  --break-deps         turn dependency checks off (install, remove, build --install);\n"
+"                       always confirmed on a terminal\n"
 "  -h, --help           show this help\n"
-"  --version            show the version"
+"  --version            show the version\n"
+"\n"
+"Exit status:\n"
+"  0  success\n"
+"  1  error\n"
+"  2  incorrect usage\n"
+"  3  another transaction holds the lock\n"
+"  4  refused by a check (dependency, breakage, conflict, owner)"
 msgstr ""
 "Uso: kpb [opções] <comando> [opções do comando] [argumentos]\n"
 "\n"
@@ -219,33 +295,45 @@ msgstr ""
 "Opções:\n"
 "  --root <dir>         opera em outra raiz\n"
 "  --config <arquivo>   usa outro kpb.conf\n"
-"  --yes                não pede confirmação\n"
-"  --break-deps         desliga as verificações de dependência (install, remove, build --install)\n"
+"  --yes                não pede confirmação (exceto com --break-deps)\n"
+"  --break-deps         desliga as verificações de dependência (install, remove, build --install);\n"
+"                       sempre confirmado num terminal\n"
 "  -h, --help           mostra esta ajuda\n"
-"  --version            mostra a versão"
+"  --version            mostra a versão\n"
+"\n"
+"Códigos de saída:\n"
+"  0  sucesso\n"
+"  1  erro\n"
+"  2  uso incorreto\n"
+"  3  outra transação está com o lock\n"
+"  4  recusado por uma verificação (dependência, quebra, conflito, dono)"
 
 msgid "Version"
 msgstr "Versão"
+
+#, c++-format
+msgid "a directory on the way to /{0} is a symbolic link, which the KPB never writes or removes through"
+msgstr "um diretório no caminho de /{0} é um link simbólico, e o KPB nunca grava nem remove através de um"
 
 #, c++-format
 msgid "another transaction is running (lock {0} is held)"
 msgstr "outra transação está em andamento (o lock {0} está ocupado)"
 
 #, c++-format
-msgid "attrs names {0}, which the package does not contain"
-msgstr "attrs cita {0}, que o pacote não contém"
+msgid "attrs names /{0}, which the package does not contain"
+msgstr "attrs cita /{0}, que o pacote não contém"
 
 #, c++-format
-msgid "backup names {0}, which is not a regular file of the package"
-msgstr "backup cita {0}, que não é um arquivo comum do pacote"
+msgid "backup names /{0}, which is not a regular file of the package"
+msgstr "backup cita /{0}, que não é um arquivo comum do pacote"
 
 #, c++-format
 msgid "bash could not read {0}"
 msgstr "o bash não conseguiu ler {0}"
 
 #, c++-format
-msgid "build user {0} does not exist"
-msgstr "o usuário de build {0} não existe"
+msgid "build user {0} does not exist; it comes with the kobalt-filesystem package"
+msgstr "o usuário de build {0} não existe; ele vem com o pacote kobalt-filesystem"
 
 #, c++-format
 msgid "cannot add user {0} to group {1}: the user does not exist"
@@ -343,6 +431,10 @@ msgid "cannot write {0}: {1}"
 msgstr "não foi possível gravar {0}: {1}"
 
 #, c++-format
+msgid "capabilities {0}"
+msgstr "capabilities {0}"
+
+#, c++-format
 msgid "database query failed: {0}"
 msgstr "a consulta ao banco falhou: {0}"
 
@@ -359,8 +451,8 @@ msgid "database {0} has schema version {1}, newer than {2}; update kpb"
 msgstr "o banco {0} tem esquema versão {1}, mais novo que {2}; atualize o kpb"
 
 #, c++-format
-msgid "directory {0} already exists with another owner or mode; it was kept"
-msgstr "o diretório {0} já existe com outro dono ou modo; ele foi mantido"
+msgid "directory /{0} already exists with another owner or mode; it was kept"
+msgstr "o diretório /{0} já existe com outro dono ou modo; ele foi mantido"
 
 msgid "done"
 msgstr "concluída"
@@ -372,8 +464,8 @@ msgid "error: "
 msgstr "erro: "
 
 #, c++-format
-msgid "extended attribute {1} of {0} was discarded"
-msgstr "o atributo estendido {1} de {0} foi descartado"
+msgid "extended attribute {1} of /{0} was discarded"
+msgstr "o atributo estendido {1} de /{0} foi descartado"
 
 msgid "failed"
 msgstr "falhou"
@@ -387,8 +479,8 @@ msgid "group {0} was GID {1} at installation and is now GID {2}"
 msgstr "o grupo {0} tinha GID {1} na instalação e agora tem GID {2}"
 
 #, c++-format
-msgid "hard link {0} was stored as a symbolic link to {1}"
-msgstr "o hardlink {0} foi guardado como link simbólico para {1}"
+msgid "hard link /{0} was stored as a symbolic link to /{1}"
+msgstr "o hardlink /{0} foi guardado como link simbólico para /{1}"
 
 #, c++-format
 msgid "hook {0} failed"
@@ -441,8 +533,8 @@ msgid "invalid package metadata or manifest"
 msgstr "metadados ou manifesto do pacote inválidos"
 
 #, c++-format
-msgid "invalid path in the package directory: {0}"
-msgstr "caminho inválido no diretório do pacote: {0}"
+msgid "invalid path in the package directory: /{0}"
+msgstr "caminho inválido no diretório do pacote: /{0}"
 
 #, c++-format
 msgid "invalid pkgrel in version {0}"
@@ -465,8 +557,8 @@ msgid "invalid {0} in the recipe: {1}"
 msgstr "{0} inválido na receita: {1}"
 
 #, c++-format
-msgid "invalid {1} in the attrs of {0}"
-msgstr "{1} inválido no attrs de {0}"
+msgid "invalid {1} in the attrs of /{0}"
+msgstr "{1} inválido no attrs de /{0}"
 
 msgid "mark"
 msgstr "marcar"
@@ -509,8 +601,8 @@ msgid "package {0} is not installed"
 msgstr "o pacote {0} não está instalado"
 
 #, c++-format
-msgid "packages cannot install {0}"
-msgstr "pacotes não podem instalar {0}"
+msgid "packages cannot install /{0}"
+msgstr "pacotes não podem instalar /{0}"
 
 msgid "query filters cannot be used with a package name"
 msgstr "os filtros do query não podem ser usados com um nome de pacote"
@@ -525,6 +617,14 @@ msgid "running"
 msgstr "em andamento"
 
 #, c++-format
+msgid "setgid {0}"
+msgstr "setgid {0}"
+
+#, c++-format
+msgid "setuid {0}"
+msgstr "setuid {0}"
+
+#, c++-format
 msgid "source {0} does not match its sha256sum ({1})"
 msgstr "a fonte {0} não confere com seu sha256sum ({1})"
 
@@ -532,20 +632,27 @@ msgid "the build process failed unexpectedly"
 msgstr "o processo de build falhou inesperadamente"
 
 #, c++-format
-msgid "the contents of {0} do not match .FILES"
-msgstr "o conteúdo de {0} não confere com o .FILES"
+msgid "the contents of /{0} do not match .FILES"
+msgstr "o conteúdo de /{0} não confere com o .FILES"
 
 #, c++-format
 msgid "the database holds an invalid {0}: {1}"
 msgstr "o banco contém um {0} inválido: {1}"
+
+msgid "the database journal could not be emptied, because another program is reading the database"
+msgstr "não foi possível esvaziar o journal do banco, porque outro programa está lendo o banco"
+
+#, c++-format
+msgid "the database journal could not be emptied: {0}"
+msgstr "não foi possível esvaziar o journal do banco: {0}"
 
 #, c++-format
 msgid "the install script of {0} was skipped: there is no bash in the root"
 msgstr "o script de instalação de {0} foi pulado: não há bash na raiz"
 
 #, c++-format
-msgid "the package contains {0}, of a type packages cannot hold"
-msgstr "o pacote contém {0}, de um tipo que pacotes não podem ter"
+msgid "the package contains /{0}, of a type packages cannot hold"
+msgstr "o pacote contém /{0}, de um tipo que pacotes não podem ter"
 
 msgid "the package contents were already read"
 msgstr "o conteúdo do pacote já foi lido"
@@ -586,6 +693,10 @@ msgstr "tempo esgotado esperando o lock dos arquivos de contas {0}"
 #, c++-format
 msgid "transaction {0} does not exist"
 msgstr "a transação {0} não existe"
+
+#, c++-format
+msgid "transaction {0} is done, but its last steps could not run; its hooks stay pending"
+msgstr "a transação {0} foi concluída, mas os passos finais não puderam rodar; os hooks dela ficam pendentes"
 
 #, c++-format
 msgid "transaction {0} was interrupted and is now marked as failed"
@@ -631,73 +742,46 @@ msgstr "aviso: "
 msgid "{0} and {1} cannot be used together"
 msgstr "{0} e {1} não podem ser usados juntos"
 
+#. TRANSLATORS: {0} is "N packages", {1} "N paths" and {2} "N differences".
 #, c++-format
-msgid "{0} belongs to account {1}, which no dependency creates"
-msgstr "{0} pertence à conta {1}, que nenhuma dependência cria"
+msgid "{0} and {1} checked, {2}"
+msgstr "{0} e {1} verificados, {2}"
 
 #, c++-format
-msgid "{0} cache entries will be removed, freeing {1}."
-msgstr "{0} entradas do cache serão removidas, liberando {1}."
+msgid "{0} cache entry will be removed, freeing {1}."
+msgid_plural "{0} cache entries will be removed, freeing {1}."
+msgstr[0] "{0} entrada do cache será removida, liberando {1}."
+msgstr[1] "{0} entradas do cache serão removidas, liberando {1}."
 
 #, c++-format
 msgid "{0} changed while it was being installed"
 msgstr "{0} mudou durante a instalação"
 
 #, c++-format
-msgid "{0} changed while the package was being made"
-msgstr "{0} mudou enquanto o pacote era gerado"
-
-#, c++-format
 msgid "{0} conflicts with {1} ({2})"
 msgstr "{0} conflita com {1} ({2})"
-
-#, c++-format
-msgid "{0} contains the path of the build directory"
-msgstr "{0} contém o caminho do diretório de build"
 
 #, c++-format
 msgid "{0} could not be verified: {1}"
 msgstr "não foi possível verificar {0}: {1}"
 
 #, c++-format
-msgid "{0} does not match its {1} in .FILES"
-msgstr "{0} não confere com seu {1} no .FILES"
+msgid "{0} difference"
+msgid_plural "{0} differences"
+msgstr[0] "{0} diferença"
+msgstr[1] "{0} diferenças"
 
 #, c++-format
 msgid "{0} exited with status {1}"
 msgstr "{0} terminou com status {1}"
 
 #, c++-format
-msgid "{0} has a soname that cannot be a so: name: {1}"
-msgstr "{0} tem um soname que não pode virar nome so: {1}"
-
-#, c++-format
-msgid "{0} has {1}, which the recipe does not declare in attrs"
-msgstr "{0} tem {1}, que a receita não declara em attrs"
-
-#, c++-format
 msgid "{0} in the package is too large"
 msgstr "{0} no pacote é grande demais"
 
 #, c++-format
-msgid "{0} is an ELF file in an architecture-independent package"
-msgstr "{0} é um arquivo ELF num pacote independente de arquitetura"
-
-#, c++-format
 msgid "{0} is built for {1}, but this machine is {2}"
 msgstr "{0} foi construído para {1}, mas esta máquina é {2}"
-
-#, c++-format
-msgid "{0} is in .FILES but not in the package"
-msgstr "{0} está no .FILES, mas não no pacote"
-
-#, c++-format
-msgid "{0} is in both {1} and {2}"
-msgstr "{0} está em {1} e em {2}"
-
-#, c++-format
-msgid "{0} is in the package but not in .FILES"
-msgstr "{0} está no pacote, mas não no .FILES"
 
 #, c++-format
 msgid "{0} is missing"
@@ -708,12 +792,20 @@ msgid "{0} is not a package: invalid {1}"
 msgstr "{0} não é um pacote: {1} inválido"
 
 #, c++-format
+msgid "{0} is not a plain file of the build; it was not delivered"
+msgstr "{0} não é um arquivo comum do build e não foi entregue"
+
+#, c++-format
 msgid "{0} is owned by {1} {2}"
 msgstr "{0} pertence a {1} {2}"
 
 #, c++-format
 msgid "{0} must be a {1} in the recipe"
 msgstr "{0} precisa ser {1} na receita"
+
+#, c++-format
+msgid "{0} must belong to the user running the KPB and not be writable by others"
+msgstr "{0} precisa pertencer ao usuário que executa o KPB e não pode ter escrita para outros"
 
 #, c++-format
 msgid "{0} names {1}, which is not a file of the recipe directory"
@@ -728,10 +820,6 @@ msgid "{0} needs user {1}, which does not exist"
 msgstr "{0} precisa do usuário {1}, que não existe"
 
 #, c++-format
-msgid "{0} needs {1} by path; it is not a so: dependency"
-msgstr "{0} precisa de {1} pelo caminho; não é uma dependência so:"
-
-#, c++-format
 msgid "{0} needs {1}, which is not installed"
 msgstr "{0} precisa de {1}, que não está instalado"
 
@@ -740,24 +828,20 @@ msgid "{0} needs {1}, which this transaction removes"
 msgstr "{0} precisa de {1}, que esta transação remove"
 
 #, c++-format
-msgid "{0} on disk is not of the type {1} installs"
-msgstr "{0} no disco não é do tipo que {1} instala"
+msgid "{0} package"
+msgid_plural "{0} packages"
+msgstr[0] "{0} pacote"
+msgstr[1] "{0} pacotes"
 
 #, c++-format
-msgid "{0} packages and {1} paths checked, {2} differences"
-msgstr "{0} pacotes e {1} caminhos verificados, {2} diferenças"
+msgid "{0} path"
+msgid_plural "{0} paths"
+msgstr[0] "{0} caminho"
+msgstr[1] "{0} caminhos"
 
 #, c++-format
 msgid "{0} was killed by signal {1}"
 msgstr "{0} foi morto pelo sinal {1}"
-
-#, c++-format
-msgid "{0} was modified and was kept as {0}.kpbsave"
-msgstr "{0} foi modificado e foi mantido como {0}.kpbsave"
-
-#, c++-format
-msgid "{0} was modified; the new version was saved as {0}.kpbnew"
-msgstr "{0} foi modificado; a nova versão foi salva como {0}.kpbnew"
 
 #, c++-format
 msgid "{0} {1} is already installed; use --reinstall"
@@ -856,9 +940,9 @@ msgid "{1} of the install script of {0} failed"
 msgstr "{1} do script de instalação de {0} falhou"
 
 #, c++-format
-msgid "{1} would overwrite {0}, which belongs to {2}"
-msgstr "{1} sobrescreveria {0}, que pertence a {2}"
+msgid "{1} would overwrite /{0}, which belongs to {2}"
+msgstr "{1} sobrescreveria /{0}, que pertence a {2}"
 
 #, c++-format
-msgid "{1} would overwrite {0}, which exists on disk"
-msgstr "{1} sobrescreveria {0}, que existe no disco"
+msgid "{1} would overwrite /{0}, which exists on disk"
+msgstr "{1} sobrescreveria /{0}, que existe no disco"

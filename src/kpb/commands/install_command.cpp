@@ -53,6 +53,7 @@ ExitStatus run_install(const Invocation& invocation) {
 }
 
 ExitStatus install_files(transaction::InstallOptions options, bool assume_yes) {
+    options.events = terminal_transaction_events();
     const ConfirmationRequest confirmation{.assume_yes = assume_yes,
                                            .break_deps = options.break_deps};
     return run_transaction(transaction::InstallTransaction::plan(std::move(options)), confirmation);

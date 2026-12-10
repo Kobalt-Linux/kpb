@@ -13,6 +13,7 @@
 #include "hooks/hook.hpp"
 #include "hooks/hook_runner.hpp"
 #include "hooks/package_change.hpp"
+#include "transaction/transaction_events.hpp"
 
 namespace kpb::transaction {
 
@@ -21,6 +22,9 @@ struct FiredHook {
     hooks::Hook hook;
     std::vector<std::string> targets;
 };
+
+/// Passes the hooks that start running on to the frontend (D177).
+[[nodiscard]] hooks::HookListener hook_listener(const TransactionEvents& events);
 
 /// The hooks of one timing that fire for these changes, in file name order.
 [[nodiscard]] std::vector<FiredHook> fired_hooks(std::span<const hooks::Hook> loaded,

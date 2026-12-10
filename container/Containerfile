@@ -2,8 +2,10 @@
 #
 # Development environment for KPB. Every package comes from one day of the Arch
 # Linux Archive, so all machines (and the CI) build with the same compiler,
-# libraries and tools. Changing ARCHIVE_DATE updates all of them at once.
-FROM docker.io/library/archlinux:base-devel
+# libraries and tools. Changing ARCHIVE_DATE updates all of them at once. The
+# base image is pinned by digest, so a changed image cannot enter unnoticed;
+# update the digest together with ARCHIVE_DATE.
+FROM docker.io/library/archlinux:base-devel@sha256:149aff45a4d11214cf7be8fb6d5ec9ff85403acf1302b0cdd4f733cd58599eee
 
 ARG ARCHIVE_DATE=2026/12/01
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <span>
 #include <string>
@@ -25,6 +26,10 @@ void initialize(const std::filesystem::path& locale_directory);
 /// The translation of an English source message, or the message itself.
 /// Also an xgettext keyword.
 [[nodiscard]] std::string tr(const char* source);
+
+/// The form of a message for `count`, with the plural rules of the user's
+/// language (D198): ngettext(3). Also an xgettext keyword.
+[[nodiscard]] std::string tr_plural(const char* singular, const char* plural, std::uint64_t count);
 
 /// Fills the positional placeholders {0}, {1}... of `pattern` (D59). A broken
 /// translation does not throw: the placeholders are listed after the pattern.

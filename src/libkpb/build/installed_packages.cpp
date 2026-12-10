@@ -36,7 +36,7 @@ InstalledPackages::InstalledPackages(InstalledPackages&&) noexcept = default;
 InstalledPackages& InstalledPackages::operator=(InstalledPackages&&) noexcept = default;
 
 core::Expected<InstalledPackages> InstalledPackages::open(const std::filesystem::path& root) {
-    auto database = db::Database::open_read_only(db::database_file(root));
+    auto database = db::Database::open_read_only_in(root);
     if (!database) {
         if (database.error().code() == core::ErrorCode::DatabaseNotFound) {
             return InstalledPackages(nullptr);

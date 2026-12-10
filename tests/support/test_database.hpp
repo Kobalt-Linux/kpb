@@ -2,13 +2,18 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 
 #include "db/database.hpp"
+#include "db/database_directory.hpp"
 #include "db/transaction_lock.hpp"
 #include "temporary_directory.hpp"
 
 namespace kpb::tests {
+
+/// <root>/var/lib/kpb, created if needed and opened; throws on failure.
+[[nodiscard]] db::DatabaseDirectory prepared_database_directory(const std::filesystem::path& root);
 
 /// A writable, freshly created database on a temporary root, with the
 /// transaction lock held for as long as the object lives.

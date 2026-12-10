@@ -9,6 +9,7 @@
 
 #include "accounts/sysusers_parser.hpp"
 #include "temporary_directory.hpp"
+#include "test_etc.hpp"
 
 using kpb::accounts::AccountFiles;
 using kpb::accounts::apply_sysusers;
@@ -19,13 +20,13 @@ namespace {
 
 /// Account files in a temporary /etc, optionally seeded.
 struct Etc {
-    kpb::tests::TemporaryDirectory directory;
+    kpb::tests::TestEtc directory;
 
     void seed(const std::string& name, const std::string& contents) const {
         std::ofstream(directory.path() / name) << contents;
     }
 
-    [[nodiscard]] AccountFiles load() const { return AccountFiles::load(directory.path()).value(); }
+    [[nodiscard]] AccountFiles load() const { return AccountFiles::load(directory.root()).value(); }
 };
 
 kpb::core::Expected<void> apply(AccountFiles& files, const std::string& sysusers,

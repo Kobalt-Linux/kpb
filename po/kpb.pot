@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 00:35+0000\n"
+"POT-Creation-Date: 2026-12-10 02:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 msgid "--break-deps must be confirmed on a terminal"
 msgstr ""
@@ -39,7 +40,7 @@ msgid ".FILES, line {0}: paths are out of order"
 msgstr ""
 
 #, c++-format
-msgid ".FILES, line {0}: the parent directory of {1} is missing"
+msgid ".FILES, line {0}: the parent directory of /{1} is missing"
 msgstr ""
 
 #, c++-format
@@ -60,6 +61,70 @@ msgstr ""
 
 #, c++-format
 msgid ".KPKGINFO: missing {0}"
+msgstr ""
+
+#, c++-format
+msgid "/{0} belongs to account {1}, which no dependency creates"
+msgstr ""
+
+#, c++-format
+msgid "/{0} changed while the package was being made"
+msgstr ""
+
+#, c++-format
+msgid "/{0} contains the path of the build directory"
+msgstr ""
+
+#, c++-format
+msgid "/{0} could not be removed and was left on disk: {1}"
+msgstr ""
+
+#, c++-format
+msgid "/{0} does not match its {1} in .FILES"
+msgstr ""
+
+#, c++-format
+msgid "/{0} has a soname that cannot be a so: name: {1}"
+msgstr ""
+
+#, c++-format
+msgid "/{0} has {1}, which the recipe does not declare in attrs"
+msgstr ""
+
+#, c++-format
+msgid "/{0} is an ELF file in an architecture-independent package"
+msgstr ""
+
+#, c++-format
+msgid "/{0} is in .FILES but not in the package"
+msgstr ""
+
+#, c++-format
+msgid "/{0} is in both {1} and {2}"
+msgstr ""
+
+#, c++-format
+msgid "/{0} is in the package but not in .FILES"
+msgstr ""
+
+#, c++-format
+msgid "/{0} needs {1} by path; it is not a so: dependency"
+msgstr ""
+
+#, c++-format
+msgid "/{0} on disk is not of the type {1} installs"
+msgstr ""
+
+#, c++-format
+msgid "/{0} was modified and was kept as /{0}.kpbsave"
+msgstr ""
+
+#, c++-format
+msgid "/{0} was modified; the new version was saved as /{0}.kpbnew"
+msgstr ""
+
+#, c++-format
+msgid "==> {0}"
 msgstr ""
 
 #, c++-format
@@ -98,6 +163,10 @@ msgid "Description"
 msgstr ""
 
 msgid "Explicitly installed"
+msgstr ""
+
+#, c++-format
+msgid "Files with special privileges ({0}):"
 msgstr ""
 
 msgid "Install date"
@@ -191,14 +260,29 @@ msgid ""
 "Options:\n"
 "  --root <dir>         operate on another root\n"
 "  --config <file>      use another kpb.conf\n"
-"  --yes                do not ask for confirmation\n"
+"  --yes                do not ask for confirmation (except with --break-"
+"deps)\n"
 "  --break-deps         turn dependency checks off (install, remove, build --"
-"install)\n"
+"install);\n"
+"                       always confirmed on a terminal\n"
 "  -h, --help           show this help\n"
-"  --version            show the version"
+"  --version            show the version\n"
+"\n"
+"Exit status:\n"
+"  0  success\n"
+"  1  error\n"
+"  2  incorrect usage\n"
+"  3  another transaction holds the lock\n"
+"  4  refused by a check (dependency, breakage, conflict, owner)"
 msgstr ""
 
 msgid "Version"
+msgstr ""
+
+#, c++-format
+msgid ""
+"a directory on the way to /{0} is a symbolic link, which the KPB never "
+"writes or removes through"
 msgstr ""
 
 #, c++-format
@@ -206,11 +290,11 @@ msgid "another transaction is running (lock {0} is held)"
 msgstr ""
 
 #, c++-format
-msgid "attrs names {0}, which the package does not contain"
+msgid "attrs names /{0}, which the package does not contain"
 msgstr ""
 
 #, c++-format
-msgid "backup names {0}, which is not a regular file of the package"
+msgid "backup names /{0}, which is not a regular file of the package"
 msgstr ""
 
 #, c++-format
@@ -218,7 +302,8 @@ msgid "bash could not read {0}"
 msgstr ""
 
 #, c++-format
-msgid "build user {0} does not exist"
+msgid ""
+"build user {0} does not exist; it comes with the kobalt-filesystem package"
 msgstr ""
 
 #, c++-format
@@ -317,6 +402,10 @@ msgid "cannot write {0}: {1}"
 msgstr ""
 
 #, c++-format
+msgid "capabilities {0}"
+msgstr ""
+
+#, c++-format
 msgid "database query failed: {0}"
 msgstr ""
 
@@ -333,7 +422,7 @@ msgid "database {0} has schema version {1}, newer than {2}; update kpb"
 msgstr ""
 
 #, c++-format
-msgid "directory {0} already exists with another owner or mode; it was kept"
+msgid "directory /{0} already exists with another owner or mode; it was kept"
 msgstr ""
 
 msgid "done"
@@ -346,7 +435,7 @@ msgid "error: "
 msgstr ""
 
 #, c++-format
-msgid "extended attribute {1} of {0} was discarded"
+msgid "extended attribute {1} of /{0} was discarded"
 msgstr ""
 
 msgid "failed"
@@ -361,7 +450,7 @@ msgid "group {0} was GID {1} at installation and is now GID {2}"
 msgstr ""
 
 #, c++-format
-msgid "hard link {0} was stored as a symbolic link to {1}"
+msgid "hard link /{0} was stored as a symbolic link to /{1}"
 msgstr ""
 
 #, c++-format
@@ -415,7 +504,7 @@ msgid "invalid package metadata or manifest"
 msgstr ""
 
 #, c++-format
-msgid "invalid path in the package directory: {0}"
+msgid "invalid path in the package directory: /{0}"
 msgstr ""
 
 #, c++-format
@@ -439,7 +528,7 @@ msgid "invalid {0} in the recipe: {1}"
 msgstr ""
 
 #, c++-format
-msgid "invalid {1} in the attrs of {0}"
+msgid "invalid {1} in the attrs of /{0}"
 msgstr ""
 
 msgid "mark"
@@ -483,7 +572,7 @@ msgid "package {0} is not installed"
 msgstr ""
 
 #, c++-format
-msgid "packages cannot install {0}"
+msgid "packages cannot install /{0}"
 msgstr ""
 
 msgid "query filters cannot be used with a package name"
@@ -499,6 +588,14 @@ msgid "running"
 msgstr ""
 
 #, c++-format
+msgid "setgid {0}"
+msgstr ""
+
+#, c++-format
+msgid "setuid {0}"
+msgstr ""
+
+#, c++-format
 msgid "source {0} does not match its sha256sum ({1})"
 msgstr ""
 
@@ -506,11 +603,20 @@ msgid "the build process failed unexpectedly"
 msgstr ""
 
 #, c++-format
-msgid "the contents of {0} do not match .FILES"
+msgid "the contents of /{0} do not match .FILES"
 msgstr ""
 
 #, c++-format
 msgid "the database holds an invalid {0}: {1}"
+msgstr ""
+
+msgid ""
+"the database journal could not be emptied, because another program is "
+"reading the database"
+msgstr ""
+
+#, c++-format
+msgid "the database journal could not be emptied: {0}"
 msgstr ""
 
 #, c++-format
@@ -518,7 +624,7 @@ msgid "the install script of {0} was skipped: there is no bash in the root"
 msgstr ""
 
 #, c++-format
-msgid "the package contains {0}, of a type packages cannot hold"
+msgid "the package contains /{0}, of a type packages cannot hold"
 msgstr ""
 
 msgid "the package contents were already read"
@@ -559,6 +665,12 @@ msgstr ""
 
 #, c++-format
 msgid "transaction {0} does not exist"
+msgstr ""
+
+#, c++-format
+msgid ""
+"transaction {0} is done, but its last steps could not run; its hooks stay "
+"pending"
 msgstr ""
 
 #, c++-format
@@ -605,20 +717,19 @@ msgstr ""
 msgid "{0} and {1} cannot be used together"
 msgstr ""
 
+#. TRANSLATORS: {0} is "N packages", {1} "N paths" and {2} "N differences".
 #, c++-format
-msgid "{0} belongs to account {1}, which no dependency creates"
+msgid "{0} and {1} checked, {2}"
 msgstr ""
 
 #, c++-format
-msgid "{0} cache entries will be removed, freeing {1}."
-msgstr ""
+msgid "{0} cache entry will be removed, freeing {1}."
+msgid_plural "{0} cache entries will be removed, freeing {1}."
+msgstr[0] ""
+msgstr[1] ""
 
 #, c++-format
 msgid "{0} changed while it was being installed"
-msgstr ""
-
-#, c++-format
-msgid "{0} changed while the package was being made"
 msgstr ""
 
 #, c++-format
@@ -626,27 +737,17 @@ msgid "{0} conflicts with {1} ({2})"
 msgstr ""
 
 #, c++-format
-msgid "{0} contains the path of the build directory"
-msgstr ""
-
-#, c++-format
 msgid "{0} could not be verified: {1}"
 msgstr ""
 
 #, c++-format
-msgid "{0} does not match its {1} in .FILES"
-msgstr ""
+msgid "{0} difference"
+msgid_plural "{0} differences"
+msgstr[0] ""
+msgstr[1] ""
 
 #, c++-format
 msgid "{0} exited with status {1}"
-msgstr ""
-
-#, c++-format
-msgid "{0} has a soname that cannot be a so: name: {1}"
-msgstr ""
-
-#, c++-format
-msgid "{0} has {1}, which the recipe does not declare in attrs"
 msgstr ""
 
 #, c++-format
@@ -654,23 +755,7 @@ msgid "{0} in the package is too large"
 msgstr ""
 
 #, c++-format
-msgid "{0} is an ELF file in an architecture-independent package"
-msgstr ""
-
-#, c++-format
 msgid "{0} is built for {1}, but this machine is {2}"
-msgstr ""
-
-#, c++-format
-msgid "{0} is in .FILES but not in the package"
-msgstr ""
-
-#, c++-format
-msgid "{0} is in both {1} and {2}"
-msgstr ""
-
-#, c++-format
-msgid "{0} is in the package but not in .FILES"
 msgstr ""
 
 #, c++-format
@@ -682,11 +767,20 @@ msgid "{0} is not a package: invalid {1}"
 msgstr ""
 
 #, c++-format
+msgid "{0} is not a plain file of the build; it was not delivered"
+msgstr ""
+
+#, c++-format
 msgid "{0} is owned by {1} {2}"
 msgstr ""
 
 #, c++-format
 msgid "{0} must be a {1} in the recipe"
+msgstr ""
+
+#, c++-format
+msgid ""
+"{0} must belong to the user running the KPB and not be writable by others"
 msgstr ""
 
 #, c++-format
@@ -702,10 +796,6 @@ msgid "{0} needs user {1}, which does not exist"
 msgstr ""
 
 #, c++-format
-msgid "{0} needs {1} by path; it is not a so: dependency"
-msgstr ""
-
-#, c++-format
 msgid "{0} needs {1}, which is not installed"
 msgstr ""
 
@@ -714,23 +804,19 @@ msgid "{0} needs {1}, which this transaction removes"
 msgstr ""
 
 #, c++-format
-msgid "{0} on disk is not of the type {1} installs"
-msgstr ""
+msgid "{0} package"
+msgid_plural "{0} packages"
+msgstr[0] ""
+msgstr[1] ""
 
 #, c++-format
-msgid "{0} packages and {1} paths checked, {2} differences"
-msgstr ""
+msgid "{0} path"
+msgid_plural "{0} paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, c++-format
 msgid "{0} was killed by signal {1}"
-msgstr ""
-
-#, c++-format
-msgid "{0} was modified and was kept as {0}.kpbsave"
-msgstr ""
-
-#, c++-format
-msgid "{0} was modified; the new version was saved as {0}.kpbnew"
 msgstr ""
 
 #, c++-format
@@ -832,9 +918,9 @@ msgid "{1} of the install script of {0} failed"
 msgstr ""
 
 #, c++-format
-msgid "{1} would overwrite {0}, which belongs to {2}"
+msgid "{1} would overwrite /{0}, which belongs to {2}"
 msgstr ""
 
 #, c++-format
-msgid "{1} would overwrite {0}, which exists on disk"
+msgid "{1} would overwrite /{0}, which exists on disk"
 msgstr ""

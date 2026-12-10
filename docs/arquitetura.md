@@ -93,7 +93,10 @@ expansões, arrays e funções se comportam exatamente como o autor da receita e
   3. `HOME` aponta para `<builddir>/home` (D33). No `passwd`, a home do `kpb-user` é `/dev/null`, e ele não tem shell de login
      (`/usr/bin/nologin`).
   4. O pacote gerado é copiado do `<builddir>` para o `PKGDEST` (D35) pelo processo
-     root, que valida o pacote antes de aceitá-lo.
+     root, que valida o pacote antes de aceitá-lo. O pacote e o log só são entregues se
+     forem arquivos comuns, abertos sem seguir symlink (D185).
+  5. Cada fase roda em sessão própria, com a entrada padrão em `/dev/null`, e num PID
+     namespace próprio quando possível. Nenhum processo do build sobrevive a ele (D184).
 - O `kpb-user` tem UID/GID **fixo**, definido na política de contas do Kobalt Linux
   (D31), e vem do `kobalt-filesystem`. Não tem grupos extras. Se ele não existir, um build chamado como root aborta
   com uma mensagem dizendo como criá-lo.
@@ -105,8 +108,8 @@ expansões, arrays e funções se comportam exatamente como o autor da receita e
 
 ### 2.3 Raiz alternativa
 
-Todas as operações aceitam `--root <dir>`: banco, configuração e arquivos são
-resolvidos relativos a essa raiz. Isso é essencial para criar o sistema do Kobalt
+Todas as operações aceitam `--root <dir>`: banco, hooks e arquivos são
+resolvidos relativos a essa raiz. A configuração vem sempre do sistema que executa (D150). Isso é essencial para criar o sistema do Kobalt
 Linux do zero (instalar num chroot ou numa imagem).
 
 ### 2.4 Diretório de build
@@ -236,7 +239,8 @@ Opções do `kpb build`:
    Se ele estiver ocupado, aborta com mensagem clara. Transações `running` interrompidas
    e hooks `pending` geram aviso e são marcados como `failed` (D118).
 2. Lê e valida os pacotes (manifesto, arquitetura, hashes). A arquitetura precisa ser `any`
-   ou a do `uname -m` (D104). Esta leitura percorre o pacote inteiro e guarda os
+   ou a do `uname -m` (D104). Caminhos proibidos (D16) e `backup` que não seja arquivo
+   comum (D50) recusam o pacote, como no build (D186). Esta leitura percorre o pacote inteiro e guarda os
    `usr/lib/sysusers.d/*.conf` para os passos 5 e 7 (D105). Um nome de pacote repetido
    na transação é erro (D106).
 3. Verifica dependências e quebras (D36): as dependências dos pacotes novos precisam
@@ -249,7 +253,8 @@ Opções do `kpb build`:
 4. Verifica conflitos de arquivo (D52): um caminho que pertence a outro pacote, ou que existe no disco sem dono (exceto caminhos de `backup`), aborta a
    transação (sem opção de forçar no 1º marco). Um caminho que muda de pacote na mesma transação é
    aceito (D109). Diretórios existentes são compartilhados e um symlink no lugar de um
-   diretório é conflito (D110).
+   diretório é conflito (D110). A checagem se repete no instante da escrita: a extração
+   e a remoção passam pelo descritor do diretório e nunca atravessam um symlink (D181).
 5. Resolve os donos (D15): todo `owner`/`group` do `.FILES` precisa já existir em
    `<root>/etc/passwd` ou `<root>/etc/group`, ou ser declarado no `usr/lib/sysusers.d/`
    de um pacote da transação. Se faltar algum nome, aborta. O KPB nunca consulta o NSS
@@ -272,11 +277,13 @@ Opções do `kpb build`:
 12. Executa o `post_*` do `.INSTALL` de cada pacote, depois os hooks globais
     `PostTransaction`, e libera o lock.
 
-Se algo falhar antes do passo 6, nada muda no sistema. Usuários criados no passo 7
+Antes do passo 6, só o banco pode mudar: a criação, a migração e a marcação de
+transações interrompidas (D197). Usuários criados no passo 7
 continuam existindo mesmo que a transação falhe depois. Isso é inofensivo e segue a
 regra de nunca remover usuários. Se falhar durante a extração para `.kpb-tmp`, o KPB os
 remove, junto com os diretórios que criou, e o sistema fica como antes. Uma falha nos
-`rename()` marca a transação como `failed` e avisa, sem restaurar (D111). Um journal de transação para
+`rename()` marca a transação como `failed` e avisa, sem restaurar (D111). Depois do
+`COMMIT`, nada falha a transação: uma falha nos passos seguintes vira aviso (D190). Um journal de transação para
 recuperar depois de um crash fica para o futuro. Por enquanto, o KPB só detecta a
 interrupção e avisa (D18).
 
@@ -290,7 +297,9 @@ interrupção e avisa (D18).
 4. Executa os hooks globais `PreTransaction` e o `pre_remove` do `.INSTALL` guardado no banco.
 5. Apaga os arquivos e symlinks do pacote. Um arquivo de `backup` modificado vira
    `<caminho>.kpbsave` ([spec](spec/pacote.md#arquivos-de-backup)). Um arquivo
-   que já não existe no disco é ignorado (D117). A ordem é a inversa da de dependência (D116).
+   que já não existe no disco é ignorado (D117). Um arquivo que não pode ser apagado
+   fica no disco com aviso, e a remoção continua (D191). A ordem é a inversa da de
+   dependência (D116).
 6. Remove os diretórios do pacote que ficaram vazios e que nenhum outro pacote
    referencia, do mais profundo para o mais raso.
 7. Atualiza o banco numa única transação SQL e marca a transação como `done`.

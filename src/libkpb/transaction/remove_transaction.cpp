@@ -10,6 +10,7 @@
 #include "db/package_store.hpp"
 #include "db/sql_transaction.hpp"
 #include "hooks/hook_loader.hpp"
+#include "transaction/database_checkpoint.hpp"
 #include "transaction/dependency_check.hpp"
 #include "transaction/dependency_view.hpp"
 #include "transaction/file_removal.hpp"
@@ -144,7 +145,9 @@ core::Expected<TransactionResult> RemoveTransaction::execute() {
         return std::unexpected(applied.error());
     }
     if (auto finished = run_post_steps(*history); !finished) {
-        return std::unexpected(finished.error());
+        // Committed already: the transaction is done, and its hooks stay pending (D30, D190).
+        warnings_.emplace_back(core::WarningCode::PostTransactionIncomplete,
+                               std::vector<std::string>{std::to_string(history->id())});
     }
     return TransactionResult{.transaction_id = history->id(), .warnings = std::move(warnings_)};
 }
@@ -168,7 +171,9 @@ core::Expected<void> RemoveTransaction::run_pre_steps() {
     const auto fired =
         fired_hooks(hooks_before_, hooks::HookTiming::PreTransaction, package_changes());
     auto hook_warnings =
-        run_pre_transaction_hooks(fired, {.root = options_.root, .installed_packages = *names});
+        run_pre_transaction_hooks(fired, {.root = options_.root,
+                                          .installed_packages = *names,
+                                          .started = hook_listener(options_.events)});
     if (!hook_warnings) {
         return std::unexpected(hook_warnings.error());
     }
@@ -201,13 +206,9 @@ core::Expected<void> RemoveTransaction::remove_from_disk() {
     NameSet leaving;
     for (const db::PackageRecord& package : packages_) {
         leaving.insert(package.name);
-        auto removed = remove_files(
-            options_.root,
-            {.files = package.files, .backups = package.backups, .keep = keep_nothing});
-        if (!removed) {
-            return std::unexpected(removed.error());
-        }
-        append(warnings_, std::move(*removed));
+        append(warnings_, remove_files(session_.root(), {.files = package.files,
+                                                         .backups = package.backups,
+                                                         .keep = keep_nothing}));
     }
 
     // Step 6: directories no remaining package references.
@@ -225,7 +226,7 @@ core::Expected<void> RemoveTransaction::remove_from_disk() {
             }
         }
     }
-    remove_empty_directories(options_.root, {unused.begin(), unused.end()});
+    remove_empty_directories(session_.root(), {unused.begin(), unused.end()});
     return {};
 }
 
@@ -257,7 +258,10 @@ core::Expected<void> RemoveTransaction::record(TransactionHistory& history) {
     if (auto committed = sql->commit(); !committed) {
         return committed;
     }
-    return session_.database().checkpoint();
+    if (auto warning = checkpoint_after_commit(session_.database())) {
+        warnings_.push_back(std::move(*warning));
+    }
+    return {};
 }
 
 core::Expected<void> RemoveTransaction::run_post_steps(TransactionHistory& history) {
@@ -285,9 +289,12 @@ core::Expected<void> RemoveTransaction::run_post_steps(TransactionHistory& histo
     if (!names) {
         return std::unexpected(names.error());
     }
-    auto hook_warnings = run_post_transaction_hooks(
-        hooks_after_, {.root = options_.root, .installed_packages = *names},
-        {.log = history.log(), .transaction_id = history.id()});
+    auto hook_warnings =
+        run_post_transaction_hooks(hooks_after_,
+                                   {.root = options_.root,
+                                    .installed_packages = *names,
+                                    .started = hook_listener(options_.events)},
+                                   {.log = history.log(), .transaction_id = history.id()});
     if (!hook_warnings) {
         return std::unexpected(hook_warnings.error());
     }

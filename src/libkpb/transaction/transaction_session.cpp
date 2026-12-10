@@ -59,14 +59,19 @@ core::Expected<std::vector<core::Warning>> settle_interrupted(db::Database& data
 } // namespace
 
 core::Expected<TransactionSession> TransactionSession::open(const std::filesystem::path& root) {
-    if (auto prepared = db::prepare_database_directory(root); !prepared) {
-        return std::unexpected(prepared.error());
+    auto opened_root = fs::RootDirectory::open(root);
+    if (!opened_root) {
+        return std::unexpected(opened_root.error());
     }
-    auto lock = db::TransactionLock::acquire(db::lock_file(root));
+    auto directory = db::DatabaseDirectory::prepare(*opened_root);
+    if (!directory) {
+        return std::unexpected(directory.error());
+    }
+    auto lock = db::TransactionLock::acquire(*directory);
     if (!lock) {
         return std::unexpected(lock.error());
     }
-    auto database = db::Database::open_for_writing(db::database_file(root), *lock);
+    auto database = db::Database::open_for_writing(std::move(*directory), *lock);
     if (!database) {
         return std::unexpected(database.error());
     }
@@ -74,12 +79,19 @@ core::Expected<TransactionSession> TransactionSession::open(const std::filesyste
     if (!warnings) {
         return std::unexpected(warnings.error());
     }
-    return TransactionSession(std::move(*lock), std::move(*database), std::move(*warnings));
+    return TransactionSession(std::move(*opened_root), std::move(*lock), std::move(*database),
+                              std::move(*warnings));
 }
 
-TransactionSession::TransactionSession(db::TransactionLock lock, db::Database database,
+TransactionSession::TransactionSession(fs::RootDirectory root, db::TransactionLock lock,
+                                       db::Database database,
                                        std::vector<core::Warning> warnings) noexcept
-    : lock_(std::move(lock)), database_(std::move(database)), warnings_(std::move(warnings)) {}
+    : root_(std::move(root)), lock_(std::move(lock)), database_(std::move(database)),
+      warnings_(std::move(warnings)) {}
+
+const fs::RootDirectory& TransactionSession::root() const noexcept {
+    return root_;
+}
 
 db::Database& TransactionSession::database() noexcept {
     return database_;

@@ -27,9 +27,9 @@ struct CacheTest {
     kpb::tests::TemporaryDirectory sources;
 
     CacheTest() {
-        for (const char* name : {"tool-1.0-1-any.kpkg.tar.zst", "tool-1.0-1-any.log",
-                                 "tool-0.9-1-any.kpkg.tar.zst", "tool-0.9-1-any.log",
-                                 "notes.txt", "new-1-1-any.kpkg.tar.zst.part"}) {
+        for (const char* name :
+             {"tool-1.0-1-any.kpkg.tar.zst", "tool-1.0-1-any.log", "tool-0.9-1-any.kpkg.tar.zst",
+              "tool-0.9-1-any.log", "notes.txt", "new-1-1-any.kpkg.tar.zst.part"}) {
             std::ofstream(packages.path() / name) << "data";
         }
         std::filesystem::create_symlink(packages.path() / "tool-0.9-1-any.kpkg.tar.zst",
@@ -56,11 +56,11 @@ struct CacheTest {
 
 } // namespace
 
-TEST_CASE("clean keeps installed versions and takes only what KPB made (D171, D173)",
-          "[fetch]") {
+TEST_CASE("clean keeps installed versions and takes only what KPB made (D171, D173)", "[fetch]") {
     const CacheTest test;
     CHECK(test.planned(false) == std::vector<std::string>{"tool-0.9-1-any.kpkg.tar.zst",
-                                                          "tool-0.9-1-any.log", std::string(hash_a)});
+                                                          "tool-0.9-1-any.log",
+                                                          std::string(hash_a)});
 }
 
 TEST_CASE("clean --all also takes the installed versions (D171)", "[fetch]") {

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include <filesystem>
-
 #include "core/expected.hpp"
+#include "db/database_directory.hpp"
 #include "fs/file_descriptor.hpp"
 
 namespace kpb::db {
@@ -16,10 +15,11 @@ namespace kpb::db {
 /// writing. Move-only; the lock is released on destruction.
 class TransactionLock {
 public:
-    /// Takes the lock without waiting. Fails with LockBusy if another process
-    /// holds it. The lock file is created (mode 0644) if needed, but not its directory.
+    /// Takes the lock on <directory>/db.lck without waiting. Fails with LockBusy
+    /// if another process holds it. The lock file is created if needed and always
+    /// left with mode 0600, so that no other user can hold it (D182).
     [[nodiscard]] static core::Expected<TransactionLock>
-    acquire(const std::filesystem::path& lock_file);
+    acquire(const DatabaseDirectory& directory);
 
 private:
     explicit TransactionLock(fs::FileDescriptor descriptor) noexcept;

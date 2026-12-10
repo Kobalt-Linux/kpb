@@ -139,3 +139,26 @@ TEST_CASE("a root without hook directories has no hooks", "[hooks]") {
     CHECK(loaded.hooks.empty());
     CHECK(loaded.warnings.empty());
 }
+
+TEST_CASE("a hook that is a symlink is ignored with a warning (D183)", "[hooks]") {
+    const HookRoot root;
+    HookRoot::write(root.system / "real.conf", hook_text("/bin/linked"));
+    std::filesystem::create_symlink(root.system / "real.conf", root.admin / "40-link.hook");
+    const auto loaded = load_hooks(root.options()).value();
+    CHECK(loaded.hooks.empty());
+    REQUIRE(loaded.warnings.size() == 1);
+    CHECK(loaded.warnings[0].code() == WarningCode::HookUntrusted);
+}
+
+TEST_CASE("a parent writable by others makes a hook directory untrusted (D183)", "[hooks]") {
+    const HookRoot root;
+    HookRoot::write(root.admin / "10-a.hook", hook_text("/bin/a"));
+    HookRoot::write(root.system / "20-b.hook", hook_text("/bin/b"));
+    std::filesystem::permissions(root.directory.path() / "etc" / "kpb",
+                                 std::filesystem::perms::others_write,
+                                 std::filesystem::perm_options::add);
+    const auto loaded = load_hooks(root.options()).value();
+    CHECK(names_of(loaded) == std::vector<std::string>{"20-b.hook"});
+    REQUIRE(loaded.warnings.size() == 1);
+    CHECK(loaded.warnings[0].code() == WarningCode::HookUntrusted);
+}

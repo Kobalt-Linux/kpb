@@ -89,7 +89,8 @@ core::Expected<std::int64_t> TransactionLog::begin(std::string_view command, boo
 core::Expected<void> TransactionLog::finish(std::int64_t id, TransactionStatus status,
                                             std::int64_t finished_at) {
     auto statement = SqliteStatement::prepare(
-        connection_, "UPDATE transactions SET status = ?2, finished_at = ?3 WHERE id = ?1");
+        connection_, "UPDATE transactions SET status = ?2, finished_at = ?3 "
+                     "WHERE id = ?1 AND status = 'running'");
     if (!statement) {
         return std::unexpected(statement.error());
     }
@@ -99,10 +100,19 @@ core::Expected<void> TransactionLog::finish(std::int64_t id, TransactionStatus s
     if (auto updated = statement->run(); !updated) {
         return updated;
     }
-    if (connection_.changed_rows() == 0) {
-        return transaction_not_found(id);
+    if (connection_.changed_rows() > 0) {
+        return {};
     }
-    return {};
+    auto exists = SqliteStatement::prepare(connection_, "SELECT 1 FROM transactions WHERE id = ?1");
+    if (!exists) {
+        return std::unexpected(exists.error());
+    }
+    exists->bind_integer(1, id);
+    auto found = exists->step();
+    if (!found) {
+        return std::unexpected(found.error());
+    }
+    return *found ? core::Expected<void>{} : transaction_not_found(id);
 }
 
 core::Expected<void> TransactionLog::add_pending_hooks(std::int64_t id,
@@ -150,6 +160,17 @@ core::Expected<std::vector<TransactionEntry>> TransactionLog::history() {
 
 core::Expected<std::vector<TransactionEntry>> TransactionLog::find_running() {
     return read_entries(" WHERE status = 'running'");
+}
+
+core::Expected<std::optional<TransactionStatus>> TransactionLog::last_status() {
+    auto entries = read_entries(" WHERE id = (SELECT max(id) FROM transactions)");
+    if (!entries) {
+        return std::unexpected(entries.error());
+    }
+    if (entries->empty()) {
+        return std::nullopt;
+    }
+    return entries->front().status;
 }
 
 core::Expected<std::vector<PendingHook>> TransactionLog::find_pending_hooks() {

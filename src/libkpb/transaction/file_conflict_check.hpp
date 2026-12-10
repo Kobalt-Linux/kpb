@@ -12,6 +12,9 @@
 
 namespace kpb::transaction {
 
+/// Whether temporary files of the last transaction may still be on disk.
+enum class LeftoverFiles : bool { NotExpected, Expected };
+
 /// The file conflicts of step 4 (docs/spec/pacote.md, "Conflitos com o disco"),
 /// returned as problems:
 ///
@@ -23,9 +26,11 @@ namespace kpb::transaction {
 /// - a type on disk that cannot be replaced: a directory where the package has a
 ///   file or symlink, anything but a directory where it has a directory (a
 ///   symlink included, D110), or a backup path that is not a regular file (D113)
-///   (FileTypeMismatch).
+///   (FileTypeMismatch);
+/// - a <path>.kpb-tmp on disk (FileExistsOnDisk), unless the last transaction
+///   failed and left it there (D192).
 [[nodiscard]] core::Expected<std::vector<core::Error>>
 check_file_conflicts(const std::filesystem::path& root, db::PackageStore& store,
-                     std::span<const InspectedPackage> arriving);
+                     std::span<const InspectedPackage> arriving, LeftoverFiles leftovers);
 
 } // namespace kpb::transaction

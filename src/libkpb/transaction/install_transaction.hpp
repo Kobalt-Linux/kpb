@@ -16,6 +16,7 @@
 #include "transaction/hook_phase.hpp"
 #include "transaction/inspected_package.hpp"
 #include "transaction/install_options.hpp"
+#include "transaction/privileged_file.hpp"
 #include "transaction/transaction_history.hpp"
 #include "transaction/transaction_result.hpp"
 #include "transaction/transaction_session.hpp"
@@ -43,6 +44,9 @@ public:
     [[nodiscard]] const std::vector<core::Error>& problems() const noexcept;
 
     [[nodiscard]] const std::vector<core::Warning>& warnings() const noexcept;
+
+    /// Files the packages install with setuid, setgid or capabilities (D186).
+    [[nodiscard]] std::vector<PrivilegedFile> privileged_files() const;
 
     /// Steps 6 to 12. Can be called once.
     [[nodiscard]] core::Expected<TransactionResult> execute();

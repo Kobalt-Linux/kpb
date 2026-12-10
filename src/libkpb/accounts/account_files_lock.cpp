@@ -26,15 +26,18 @@ bool try_lock(int descriptor) noexcept {
 AccountFilesLock::AccountFilesLock(fs::FileDescriptor descriptor) noexcept
     : descriptor_(std::move(descriptor)) {}
 
-core::Expected<AccountFilesLock>
-AccountFilesLock::acquire(const std::filesystem::path& etc_directory,
-                          std::chrono::milliseconds timeout) {
-    const std::filesystem::path lock_file = etc_directory / ".pwd.lock";
-    fs::FileDescriptor descriptor(::open(lock_file.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC, 0600));
-    if (!descriptor.is_open()) {
-        return std::unexpected(core::Error(core::ErrorCode::FileOpenFailed,
-                                           {lock_file.string(), std::to_string(errno)}));
+core::Expected<AccountFilesLock> AccountFilesLock::acquire(const fs::RootDirectory& root,
+                                                           std::chrono::milliseconds timeout) {
+    constexpr std::string_view relative = "etc/.pwd.lock";
+    const std::filesystem::path lock_file = root.shown(relative);
+    auto opened =
+        root.open_below(relative, O_WRONLY | O_CREAT | O_NOFOLLOW, fs::Resolution::InRoot, 0600);
+    if (!opened) {
+        return std::unexpected(
+            core::Error(core::ErrorCode::FileOpenFailed,
+                        {lock_file.string(), std::to_string(opened.error().value())}));
     }
+    fs::FileDescriptor descriptor = std::move(*opened);
 
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     while (!try_lock(descriptor.get())) {

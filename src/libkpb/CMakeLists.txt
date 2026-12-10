@@ -71,6 +71,8 @@ add_library(libkpb STATIC
     fs/extended_attributes.cpp
     fs/file_descriptor.cpp
     fs/file_reader.cpp
+    fs/root_directory.cpp
+    fs/tree_removal.cpp
     hooks/command_line.cpp
     hooks/hook_loader.cpp
     hooks/hook_matching.cpp
@@ -101,7 +103,6 @@ add_library(libkpb STATIC
     package/package_root_scanner.cpp
     package/package_writer.cpp
     package/post_processing.cpp
-    process/command.cpp
     process/output_pump.cpp
     process/process_runner.cpp
     process/system_environment.cpp
@@ -115,6 +116,7 @@ add_library(libkpb STATIC
     recipe/recipe_validation.cpp
     recipe/source_list.cpp
     transaction/backup_decision.cpp
+    transaction/database_checkpoint.cpp
     transaction/dependency_check.cpp
     transaction/dependency_view.cpp
     transaction/disk_hash.cpp
@@ -130,6 +132,7 @@ add_library(libkpb STATIC
     transaction/package_order.cpp
     transaction/package_record_builder.cpp
     transaction/package_stager.cpp
+    transaction/privileged_file.cpp
     transaction/relation_conversion.cpp
     transaction/remove_transaction.cpp
     transaction/root_sync.cpp

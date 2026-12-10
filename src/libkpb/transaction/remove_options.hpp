@@ -7,6 +7,8 @@
 
 #include <sys/types.h>
 
+#include "transaction/transaction_events.hpp"
+
 namespace kpb::transaction {
 
 /// What `kpb remove <name...>` asks for (docs/arquitetura.md, section 4).
@@ -17,6 +19,7 @@ struct RemoveOptions {
     std::string command;            ///< The command line, for the history.
     /// The owner hook files must have: root (D56). Tests pass their own UID.
     uid_t hook_owner = 0;
+    TransactionEvents events;
 };
 
 } // namespace kpb::transaction

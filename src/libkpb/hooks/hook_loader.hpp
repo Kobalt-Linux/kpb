@@ -35,7 +35,10 @@ struct LoadedHooks {
 /// - only *.hook files are read; a file in /etc replaces the one with the same
 ///   name in /usr/share, and a symlink to /dev/null disables it;
 /// - a file or directory not owned by the trusted owner, or writable by group or
-///   others, is ignored with a warning (D56).
+///   others, is ignored with a warning (D56), and so is a hook directory with
+///   such a directory anywhere above it, up to the root (D183);
+/// - a hook file is never a symlink, other than the one that disables it (D183);
+/// - everything is reached inside the root only (D181).
 [[nodiscard]] core::Expected<LoadedHooks> load_hooks(const HookLoadOptions& options);
 
 } // namespace kpb::hooks

@@ -15,17 +15,17 @@ MessageSource warning_message(core::WarningCode code) noexcept {
     using enum core::WarningCode;
     switch (code) {
     case HardlinkConverted:
-        return plain(marked("hard link {0} was stored as a symbolic link to {1}"));
+        return plain(marked("hard link /{0} was stored as a symbolic link to /{1}"));
     case ExtendedAttributeDiscarded:
-        return plain(marked("extended attribute {1} of {0} was discarded"));
+        return plain(marked("extended attribute {1} of /{0} was discarded"));
     case BuildDirectoryReference:
-        return plain(marked("{0} contains the path of the build directory"));
+        return plain(marked("/{0} contains the path of the build directory"));
     case FixedPathLibrary:
-        return plain(marked("{0} needs {1} by path; it is not a so: dependency"));
+        return plain(marked("/{0} needs {1} by path; it is not a so: dependency"));
     case UnprovidedLibrary:
         return plain(marked("no installed package provides {0}"));
     case UnknownAccountOrigin:
-        return plain(marked("{0} belongs to account {1}, which no dependency creates"));
+        return plain(marked("/{0} belongs to account {1}, which no dependency creates"));
     case HookUntrusted:
         return plain(marked("hook {0} was ignored: not owned by root or writable by others"));
     case HookInvalidIgnored:
@@ -41,14 +41,24 @@ MessageSource warning_message(core::WarningCode code) noexcept {
     case PendingHookNotRun:
         return plain(marked("hook {1} of transaction {0} never ran"));
     case BackupSavedAsNew:
-        return plain(marked("{0} was modified; the new version was saved as {0}.kpbnew"));
+        return plain(marked("/{0} was modified; the new version was saved as /{0}.kpbnew"));
     case BackupSavedAsSave:
-        return plain(marked("{0} was modified and was kept as {0}.kpbsave"));
+        return plain(marked("/{0} was modified and was kept as /{0}.kpbsave"));
     case DirectoryAttributesDiffer:
         return plain(
-            marked("directory {0} already exists with another owner or mode; it was kept"));
+            marked("directory /{0} already exists with another owner or mode; it was kept"));
     case InstallScriptSkipped:
         return plain(marked("the install script of {0} was skipped: there is no bash in the root"));
+    case FileNotRemoved:
+        return with_errno(marked("/{0} could not be removed and was left on disk: {1}"), second);
+    case WalNotEmptied:
+        return plain(marked("the database journal could not be emptied, because another "
+                            "program is reading the database"));
+    case PostTransactionIncomplete:
+        return plain(marked("transaction {0} is done, but its last steps could not run; its "
+                            "hooks stay pending"));
+    case CheckpointFailed:
+        return plain(marked("the database journal could not be emptied: {0}"));
     case InstallScriptFailed:
         return plain(marked("{1} of the install script of {0} failed"));
 

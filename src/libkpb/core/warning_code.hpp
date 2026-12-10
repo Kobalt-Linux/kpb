@@ -36,6 +36,10 @@ enum class WarningCode : std::uint8_t {
     DirectoryAttributesDiffer, ///< Existing directory left as it is (D110). Params: path.
     InstallScriptSkipped,      ///< No /usr/bin/bash in the root (D115). Params: package.
     InstallScriptFailed,       ///< A post_* function failed (D17). Params: package, function.
+    FileNotRemoved,            ///< Left on disk, the removal went on (D191). Params: path, errno.
+    WalNotEmptied,             ///< A reader kept the -wal file from being emptied (D54).
+    CheckpointFailed,          ///< After the commit (D190). Params: SQLite message.
+    PostTransactionIncomplete, ///< Post-commit steps failed; hooks stay pending (D190). Params: id.
 
     // verify module (D161-D169): what differs between the disk and the database
     VerifyMissing,            ///< Params: path.

@@ -7,7 +7,6 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
-
 #include <sys/stat.h>
 
 #include "test_root.hpp"
@@ -72,9 +71,9 @@ TEST_CASE("changes on disk are divergences (D162)", "[integration]") {
 
     using enum WarningCode;
     CHECK(found(root) == std::vector<std::pair<WarningCode, FindingKind>>{
-                             {VerifyModeDiffers, FindingKind::Divergence},     // usr
+                             {VerifyModeDiffers, FindingKind::Divergence},       // usr
                              {VerifyLinkTargetDiffers, FindingKind::Divergence}, // usr/bin/link
-                             {VerifyModeDiffers, FindingKind::Divergence},     // usr/bin/tool
+                             {VerifyModeDiffers, FindingKind::Divergence},       // usr/bin/tool
                              {VerifyContentDiffers, FindingKind::Divergence},
                          });
 }

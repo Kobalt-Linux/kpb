@@ -30,6 +30,10 @@ core::Expected<FileReader> FileReader::open(const std::filesystem::path& file) {
     return FileReader(file, std::move(descriptor));
 }
 
+FileReader FileReader::adopt(std::filesystem::path file, FileDescriptor descriptor) {
+    return {std::move(file), std::move(descriptor)};
+}
+
 core::Expected<std::size_t> FileReader::read(std::span<std::uint8_t> buffer) {
     std::size_t filled = 0;
     while (filled < buffer.size()) {

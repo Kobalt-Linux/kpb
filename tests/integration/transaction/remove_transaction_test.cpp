@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -11,6 +12,7 @@
 #include "db/database.hpp"
 #include "db/database_paths.hpp"
 #include "db/package_store.hpp"
+#include "temporary_directory.hpp"
 #include "test_root.hpp"
 
 using kpb::core::ErrorCode;
@@ -40,7 +42,7 @@ TestPackage package_with(const std::string& name, const std::vector<std::string>
 }
 
 bool is_installed(const TestRoot& root, const std::string& name) {
-    auto database = kpb::db::Database::open_read_only(kpb::db::database_file(root.path())).value();
+    auto database = kpb::db::Database::open_read_only_in(root.path()).value();
     kpb::db::PackageStore store(database);
     return store.find(name).value().has_value();
 }
@@ -134,4 +136,41 @@ TEST_CASE("unknown or repeated names are refused", "[integration]") {
     const auto repeated = RemoveTransaction::plan(root.remove_options({"tool", "tool"}));
     REQUIRE_FALSE(repeated);
     CHECK(repeated.error().code() == ErrorCode::TransactionDuplicatePackage);
+}
+
+TEST_CASE("a removal never deletes through a symlinked directory (V-001)", "[integration]") {
+    const TestRoot root;
+    root.install({root.package(package_with("svc", {"var/lib/svc/data/svc.conf"}))});
+    const kpb::tests::TemporaryDirectory target;
+    std::ofstream(target.path() / "svc.conf") << "not the package's";
+    std::filesystem::remove_all(root.path() / "var/lib/svc/data");
+    std::filesystem::create_directory_symlink(target.path(), root.path() / "var/lib/svc/data");
+
+    auto planned = RemoveTransaction::plan(root.remove_options({"svc"}));
+    REQUIRE(planned);
+    const auto result = planned->execute();
+    REQUIRE(result);
+    // The file is left where the symlink leads, and the removal goes on (D191).
+    REQUIRE(result->warnings.size() == 1);
+    CHECK(result->warnings[0].code() == WarningCode::FileNotRemoved);
+    CHECK(result->warnings[0].params().front() == "var/lib/svc/data/svc.conf");
+    CHECK(std::filesystem::exists(target.path() / "svc.conf"));
+    CHECK_FALSE(is_installed(root, "svc"));
+}
+
+TEST_CASE("a file that cannot be removed is left with a warning (D191)", "[integration]") {
+    const TestRoot root;
+    root.install({root.package(package_with("tool", {"usr/bin/tool", "usr/bin/other"}))});
+    // A directory where the file was: unlink() fails with EISDIR.
+    std::filesystem::remove(root.path() / "usr/bin/tool");
+    std::filesystem::create_directory(root.path() / "usr/bin/tool");
+
+    auto planned = RemoveTransaction::plan(root.remove_options({"tool"}));
+    REQUIRE(planned);
+    const auto result = planned->execute();
+    REQUIRE(result);
+    REQUIRE(result->warnings.size() == 1);
+    CHECK(result->warnings[0].code() == WarningCode::FileNotRemoved);
+    CHECK_FALSE(root.exists("usr/bin/other"));
+    CHECK_FALSE(is_installed(root, "tool"));
 }

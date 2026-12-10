@@ -2,9 +2,7 @@
 #include "accounts/account_names.hpp"
 
 #include <cerrno>
-#include <fstream>
 #include <limits>
-#include <sstream>
 #include <utility>
 
 #include "core/number_parsing.hpp"
@@ -34,21 +32,16 @@ std::optional<std::pair<std::string_view, std::uint32_t>> name_and_id(std::strin
 
 /// The IDs of one file by name. The first line of a name wins, as in getpwnam.
 core::Expected<std::map<std::string, std::uint32_t, std::less<>>>
-read_ids(const std::filesystem::path& file) {
+read_ids(const fs::RootDirectory& root, std::string_view relative) {
     std::map<std::string, std::uint32_t, std::less<>> ids;
-    std::error_code error;
-    if (!std::filesystem::exists(file, error)) {
+    auto text = fs::read_text_below(root, relative);
+    if (!text) {
+        return std::unexpected(text.error());
+    }
+    if (!*text) {
         return ids;
     }
-    std::ifstream stream(file, std::ios::binary);
-    if (!stream) {
-        return std::unexpected(
-            core::Error(core::ErrorCode::FileReadFailed, {file.string(), std::to_string(errno)}));
-    }
-    std::ostringstream contents;
-    contents << stream.rdbuf();
-    const std::string text = contents.str();
-    for (const std::string_view line : core::split_lines(text)) {
+    for (const std::string_view line : core::split_lines(**text)) {
         if (const auto entry = name_and_id(line)) {
             ids.emplace(entry->first, entry->second);
         }
@@ -66,12 +59,12 @@ std::optional<std::uint32_t> find_id(const std::map<std::string, std::uint32_t, 
 
 } // namespace
 
-core::Expected<AccountNames> AccountNames::load(const std::filesystem::path& etc_directory) {
-    auto uids = read_ids(etc_directory / "passwd");
+core::Expected<AccountNames> AccountNames::load(const fs::RootDirectory& root) {
+    auto uids = read_ids(root, "etc/passwd");
     if (!uids) {
         return std::unexpected(uids.error());
     }
-    auto gids = read_ids(etc_directory / "group");
+    auto gids = read_ids(root, "etc/group");
     if (!gids) {
         return std::unexpected(gids.error());
     }

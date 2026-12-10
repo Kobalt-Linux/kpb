@@ -44,7 +44,7 @@ const std::array<std::string, 2>& installed_packages() {
 }
 
 HookRunContext system_root() {
-    return {.root = "/", .installed_packages = installed_packages()};
+    return {.root = "/", .installed_packages = installed_packages(), .started = {}};
 }
 
 } // namespace
@@ -111,9 +111,20 @@ TEST_CASE("a failing hook is only a warning, unless it aborts (D17, D56)", "[hoo
 TEST_CASE("the program is looked up inside the root", "[hooks]") {
     const kpb::tests::TemporaryDirectory root;
     // /bin/sh exists on the host but not inside this empty root.
-    const auto result =
-        run_hook(shell_hook("true"), {},
-                 HookRunContext{.root = root.path(), .installed_packages = installed_packages()});
+    const auto result = run_hook(shell_hook("true"), {},
+                                 HookRunContext{.root = root.path(),
+                                                .installed_packages = installed_packages(),
+                                                .started = {}});
     REQUIRE(result);
     CHECK(result->outcome == HookOutcome::SkippedExecutable);
+}
+
+TEST_CASE("the frontend is told when a hook starts, not when it is skipped (D177)", "[hooks]") {
+    std::vector<std::string> started;
+    HookRunContext context = system_root();
+    context.started = [&](const Hook& hook) { started.push_back(hook.name); };
+
+    REQUIRE(run_hook(shell_hook("true"), {}, context));
+    REQUIRE(run_hook(shell_hook("true", "PostTransaction", "Depends = missing\n"), {}, context));
+    CHECK(started == std::vector<std::string>{"test.hook"});
 }

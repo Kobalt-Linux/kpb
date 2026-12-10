@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "hooks/hook_loader.hpp"
 
+#include <array>
 #include <cerrno>
-#include <fstream>
 #include <map>
-#include <sstream>
 #include <string>
 #include <system_error>
 #include <utility>
 
+#include <fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
+#include "fs/root_directory.hpp"
 #include "hooks/hook_parser.hpp"
 
 namespace kpb::hooks {
@@ -19,94 +21,183 @@ namespace {
 
 constexpr std::string_view hook_extension = ".hook";
 constexpr std::string_view disabled_target = "/dev/null";
+constexpr std::array<std::string_view, 2> hook_directories = {"usr/share/kpb/hooks",
+                                                              "etc/kpb/hooks"};
+
+/// Write permission for anyone but the owner.
+constexpr mode_t written_by_others = static_cast<mode_t>(S_IWGRP) | static_cast<mode_t>(S_IWOTH);
 
 core::Warning untrusted(const std::filesystem::path& path) {
     return core::Warning(core::WarningCode::HookUntrusted, {path.string()});
 }
 
-/// Write permission for anyone but the owner.
-constexpr mode_t written_by_others = static_cast<mode_t>(S_IWGRP) | static_cast<mode_t>(S_IWOTH);
-
 /// Owned by the trusted owner and not writable by group or others (D56).
-/// Symlinks are followed: what matters is the file that will be read.
-bool is_trusted(const std::filesystem::path& path, uid_t owner) {
+bool is_trusted(const struct stat& status, uid_t owner) {
+    return status.st_uid == owner && (status.st_mode & written_by_others) == 0;
+}
+
+bool is_trusted(const fs::FileDescriptor& descriptor, uid_t owner) {
     struct stat status{};
-    return ::stat(path.c_str(), &status) == 0 && status.st_uid == owner &&
-           (status.st_mode & written_by_others) == 0;
+    return ::fstat(descriptor.get(), &status) == 0 && is_trusted(status, owner);
 }
 
-bool is_disabling_link(const std::filesystem::path& path) {
-    std::error_code error;
-    return std::filesystem::is_symlink(path, error) &&
-           std::filesystem::read_symlink(path, error) == disabled_target && !error;
+/// The root and every directory down to `relative` must be trusted, or one of
+/// them could be changed under the hooks (D183).
+bool is_trusted_chain(const fs::RootDirectory& root, std::string_view relative, uid_t owner) {
+    std::size_t end = 0;
+    while (true) {
+        const std::string_view level = relative.substr(0, end);
+        auto opened = root.open_below(level, O_RDONLY | O_DIRECTORY, fs::Resolution::InRoot);
+        if (!opened || !is_trusted(*opened, owner)) {
+            return false;
+        }
+        if (end == std::string_view::npos) {
+            return true;
+        }
+        end = relative.find('/', end + 1);
+    }
 }
 
-/// The *.hook entries of a directory, by file name. A missing directory has none;
-/// an untrusted one is skipped with a warning.
-std::map<std::string, std::filesystem::path> list_hook_files(const std::filesystem::path& directory,
-                                                             uid_t owner,
-                                                             std::vector<core::Warning>& warnings) {
-    std::map<std::string, std::filesystem::path> files;
+/// One of the two hook directories, held open.
+struct HookDirectory {
+    fs::FileDescriptor descriptor;
+    std::string relative;
+};
+
+/// Where a hook file is: the directory that has it, and its name there.
+struct HookFile {
+    const HookDirectory* directory;
+    std::string name;
+};
+
+/// Opens a hook directory if it exists and is trusted, with a warning if not.
+std::optional<HookDirectory> open_hook_directory(const fs::RootDirectory& root,
+                                                 std::string_view relative, uid_t owner,
+                                                 std::vector<core::Warning>& warnings) {
+    auto opened = root.open_below(relative, O_RDONLY | O_DIRECTORY, fs::Resolution::InRoot);
+    if (!opened) {
+        return std::nullopt;
+    }
+    if (!is_trusted_chain(root, relative, owner)) {
+        warnings.push_back(untrusted(root.shown(relative)));
+        return std::nullopt;
+    }
+    return HookDirectory{.descriptor = std::move(*opened), .relative = std::string(relative)};
+}
+
+/// The *.hook entries of a directory, by file name.
+std::map<std::string, HookFile> list_hook_files(const HookDirectory& directory) {
+    std::map<std::string, HookFile> files;
     std::error_code error;
-    if (!std::filesystem::is_directory(directory, error)) {
-        return files;
-    }
-    if (!is_trusted(directory, owner)) {
-        warnings.push_back(untrusted(directory));
-        return files;
-    }
-    for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
-        const std::filesystem::path& path = entry.path();
-        if (path.extension() == hook_extension) {
-            files.emplace(path.filename().string(), path);
+    const std::filesystem::path listed = fs::path_through(directory.descriptor, "");
+    for (const auto& entry : std::filesystem::directory_iterator(listed, error)) {
+        const std::filesystem::path name = entry.path().filename();
+        if (name.extension() == hook_extension) {
+            files.emplace(name.string(), HookFile{.directory = &directory, .name = name.string()});
         }
     }
     return files;
 }
 
-core::Expected<std::string> read_text(const std::filesystem::path& file) {
-    std::ifstream stream(file, std::ios::binary);
-    if (!stream) {
-        return std::unexpected(
-            core::Error(core::ErrorCode::FileReadFailed, {file.string(), std::to_string(errno)}));
+bool is_disabling_link(const HookFile& file) {
+    std::array<char, 16> target{};
+    const ssize_t length = ::readlinkat(file.directory->descriptor.get(), file.name.c_str(),
+                                        target.data(), target.size());
+    return length >= 0 &&
+           std::string_view(target.data(), static_cast<std::size_t>(length)) == disabled_target;
+}
+
+core::Expected<std::string> read_text(const fs::FileDescriptor& descriptor,
+                                      const std::filesystem::path& shown) {
+    std::string text;
+    std::array<char, 4096> buffer{};
+    while (true) {
+        const ssize_t count = ::read(descriptor.get(), buffer.data(), buffer.size());
+        if (count < 0 && errno == EINTR) {
+            continue;
+        }
+        if (count < 0) {
+            return std::unexpected(core::Error(core::ErrorCode::FileReadFailed,
+                                               {shown.string(), std::to_string(errno)}));
+        }
+        if (count == 0) {
+            return text;
+        }
+        text.append(buffer.data(), static_cast<std::size_t>(count));
     }
-    std::ostringstream contents;
-    contents << stream.rdbuf();
-    return contents.str();
+}
+
+/// What reading one hook file gave.
+enum class FileState : std::uint8_t { Read, Skipped, Untrusted };
+
+/// Opens a hook without following a symlink, and decides on that descriptor
+/// alone, so the file cannot be swapped between the check and the read (D183).
+core::Expected<FileState> read_hook_file(const HookFile& file, uid_t owner, std::string& text) {
+    const fs::FileDescriptor descriptor(::openat(file.directory->descriptor.get(),
+                                                 file.name.c_str(),
+                                                 O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+    if (!descriptor.is_open()) {
+        // A symlink is no longer accepted, other than the /dev/null one (D183).
+        return errno == ELOOP ? FileState::Untrusted : FileState::Skipped;
+    }
+    struct stat status{};
+    if (::fstat(descriptor.get(), &status) != 0 || !S_ISREG(status.st_mode)) {
+        return FileState::Skipped;
+    }
+    if (!is_trusted(status, owner)) {
+        return FileState::Untrusted;
+    }
+    const std::filesystem::path shown = std::filesystem::path(file.directory->relative) / file.name;
+    auto read = read_text(descriptor, shown);
+    if (!read) {
+        return std::unexpected(read.error());
+    }
+    text = std::move(*read);
+    return FileState::Read;
 }
 
 } // namespace
 
 core::Expected<LoadedHooks> load_hooks(const HookLoadOptions& options) {
     LoadedHooks loaded;
-    const std::filesystem::path system_directory = options.root / "usr" / "share" / "kpb" / "hooks";
-    const std::filesystem::path admin_directory = options.root / "etc" / "kpb" / "hooks";
-
-    // The administrator's files replace the packaged ones with the same name.
-    auto files = list_hook_files(system_directory, options.trusted_owner, loaded.warnings);
-    for (auto& [name, path] :
-         list_hook_files(admin_directory, options.trusted_owner, loaded.warnings)) {
-        files.insert_or_assign(name, std::move(path));
+    auto root = fs::RootDirectory::open(options.root);
+    if (!root) {
+        return std::unexpected(root.error());
+    }
+    std::vector<HookDirectory> directories;
+    directories.reserve(hook_directories.size());
+    for (const std::string_view relative : hook_directories) {
+        if (auto opened =
+                open_hook_directory(*root, relative, options.trusted_owner, loaded.warnings)) {
+            directories.push_back(std::move(*opened));
+        }
     }
 
-    for (const auto& [name, path] : files) { // std::map: ordered by file name
-        if (is_disabling_link(path)) {
-            continue;
+    // The administrator's files replace the packaged ones with the same name.
+    std::map<std::string, HookFile> files;
+    for (const HookDirectory& directory : directories) {
+        for (auto& [name, file] : list_hook_files(directory)) {
+            files.insert_or_assign(name, file);
         }
-        std::error_code error;
-        if (!std::filesystem::is_regular_file(path, error)) {
-            continue;
-        }
-        if (!is_trusted(path, options.trusted_owner)) {
-            loaded.warnings.push_back(untrusted(path));
-            continue;
-        }
+    }
 
-        const auto text = read_text(path);
-        if (!text) {
-            return std::unexpected(text.error());
+    for (const auto& [name, file] : files) { // std::map: ordered by file name
+        if (is_disabling_link(file)) {
+            continue;
         }
-        auto hook = parse_hook({.file_name = name, .text = *text});
+        std::string text;
+        const auto state = read_hook_file(file, options.trusted_owner, text);
+        if (!state) {
+            return std::unexpected(state.error());
+        }
+        if (*state == FileState::Untrusted) {
+            loaded.warnings.push_back(
+                untrusted(root->shown(file.directory->relative + "/" + file.name)));
+        }
+        if (*state != FileState::Read) {
+            continue;
+        }
+        auto hook = parse_hook({.file_name = name, .text = text});
         if (!hook) {
             if (options.invalid_is_error) {
                 return std::unexpected(hook.error());

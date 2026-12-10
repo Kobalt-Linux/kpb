@@ -23,8 +23,19 @@ run_tests() {
     tests/integration/run-in-namespace.sh "$build_directory/tests/kpb_integration_tests"
 }
 
+# Tracked and untracked files that exist: new files are checked before their
+# first commit, and deleted ones are not.
+existing_files() {
+    local file
+    git ls-files --cached --others --exclude-standard "$@" | while read -r file; do
+        if [[ -e $file ]]; then
+            echo "$file"
+        fi
+    done
+}
+
 sources() {
-    git ls-files '*.cpp' '*.hpp'
+    existing_files '*.cpp' '*.hpp'
 }
 
 check_format() {
@@ -41,14 +52,19 @@ reformat() {
 
 check_scripts() {
     local scripts
-    mapfile -t scripts < <(git ls-files '*.sh')
+    mapfile -t scripts < <(existing_files '*.sh')
     shellcheck "${scripts[@]}"
 }
 
 # The .cpp files changed against HEAD, including new ones: a whole run is slow.
 changed_sources() {
+    local file
     { git diff --name-only HEAD; git ls-files --others --exclude-standard; } |
-        grep '\.cpp$' | sort -u || true
+        grep '\.cpp$' | sort -u | while read -r file; do
+        if [[ -e $file ]]; then
+            echo "$file"
+        fi
+    done
 }
 
 tidy() {

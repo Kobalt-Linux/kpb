@@ -87,6 +87,9 @@ MessageSource error_message(core::ErrorCode code) noexcept {
         return plain(marked("another transaction is running (lock {0} is held)"));
     case LockFailed:
         return with_errno(marked("cannot lock {0}: {1}"), second);
+    case DatabaseDirectoryUnsafe:
+        return plain(marked("{0} must belong to the user running the KPB and not be "
+                            "writable by others"));
     case DatabaseNotFound:
         return plain(marked("database {0} does not exist"));
     case DatabaseOpenFailed:
@@ -128,7 +131,7 @@ MessageSource error_message(core::ErrorCode code) noexcept {
     case ManifestOutOfOrder:
         return plain(marked(".FILES, line {0}: paths are out of order"));
     case ManifestMissingParent:
-        return plain(marked(".FILES, line {0}: the parent directory of {1} is missing"));
+        return plain(marked(".FILES, line {0}: the parent directory of /{1} is missing"));
     case HashFailed:
         return plain(marked("cannot compute a hash"));
 
@@ -141,22 +144,22 @@ MessageSource error_message(core::ErrorCode code) noexcept {
     case PackageMetadataTooLarge:
         return plain(marked("{0} in the package is too large"));
     case PackageForbiddenEntry:
-        return plain(marked("the package contains {0}, of a type packages cannot hold"));
+        return plain(marked("the package contains /{0}, of a type packages cannot hold"));
     case PackageManifestMismatch:
-        return plain(marked("{0} does not match its {1} in .FILES"));
+        return plain(marked("/{0} does not match its {1} in .FILES"));
     case PackageUnlistedEntry:
-        return plain(marked("{0} is in the package but not in .FILES"));
+        return plain(marked("/{0} is in the package but not in .FILES"));
     case PackageMissingEntry:
-        return plain(marked("{0} is in .FILES but not in the package"));
+        return plain(marked("/{0} is in .FILES but not in the package"));
     case PackageHashMismatch:
-        return plain(marked("the contents of {0} do not match .FILES"));
+        return plain(marked("the contents of /{0} do not match .FILES"));
     case PackagePayloadConsumed:
         return plain(marked("the package contents were already read"));
 
     case PackageInvalidSourcePath:
-        return plain(marked("invalid path in the package directory: {0}"));
+        return plain(marked("invalid path in the package directory: /{0}"));
     case PackageSourceChanged:
-        return plain(marked("{0} changed while the package was being made"));
+        return plain(marked("/{0} changed while the package was being made"));
     case PackageInvalidContents:
         return plain(marked("invalid package metadata or manifest"));
     case PackageWriteFailed:
@@ -165,19 +168,19 @@ MessageSource error_message(core::ErrorCode code) noexcept {
         return plain(marked("invalid capabilities: {0}"));
 
     case PackageForbiddenPath:
-        return plain(marked("packages cannot install {0}"));
+        return plain(marked("packages cannot install /{0}"));
     case PackageUndeclaredPrivilege:
-        return plain(marked("{0} has {1}, which the recipe does not declare in attrs"));
+        return plain(marked("/{0} has {1}, which the recipe does not declare in attrs"));
     case PackageAttributesPathMissing:
-        return plain(marked("attrs names {0}, which the package does not contain"));
+        return plain(marked("attrs names /{0}, which the package does not contain"));
     case PackageInvalidAttributes:
-        return plain(marked("invalid {1} in the attrs of {0}"));
+        return plain(marked("invalid {1} in the attrs of /{0}"));
     case PackageInvalidBackup:
-        return plain(marked("backup names {0}, which is not a regular file of the package"));
+        return plain(marked("backup names /{0}, which is not a regular file of the package"));
     case PackageElfInArchitectureIndependent:
-        return plain(marked("{0} is an ELF file in an architecture-independent package"));
+        return plain(marked("/{0} is an ELF file in an architecture-independent package"));
     case PackageInvalidSoname:
-        return plain(marked("{0} has a soname that cannot be a so: name: {1}"));
+        return plain(marked("/{0} has a soname that cannot be a so: name: {1}"));
 
     case PackageArchitectureMismatch:
         return plain(marked("{0} is built for {1}, but this machine is {2}"));
@@ -198,13 +201,16 @@ MessageSource error_message(core::ErrorCode code) noexcept {
     case PackageConflict:
         return plain(marked("{0} conflicts with {1} ({2})"));
     case FileOwnedByPackage:
-        return plain(marked("{1} would overwrite {0}, which belongs to {2}"));
+        return plain(marked("{1} would overwrite /{0}, which belongs to {2}"));
     case FileExistsOnDisk:
-        return plain(marked("{1} would overwrite {0}, which exists on disk"));
+        return plain(marked("{1} would overwrite /{0}, which exists on disk"));
     case FileInTwoPackages:
-        return plain(marked("{0} is in both {1} and {2}"));
+        return plain(marked("/{0} is in both {1} and {2}"));
     case FileTypeMismatch:
-        return plain(marked("{0} on disk is not of the type {1} installs"));
+        return plain(marked("/{0} on disk is not of the type {1} installs"));
+    case SymlinkOnPath:
+        return plain(marked("a directory on the way to /{0} is a symbolic link, "
+                            "which the KPB never writes or removes through"));
     case UnknownUser:
         return plain(marked("{0} needs user {1}, which does not exist"));
     case UnknownGroup:
@@ -254,8 +260,11 @@ MessageSource error_message(core::ErrorCode code) noexcept {
         return listing(marked("missing build dependencies: {0}"));
     case BuildPhaseFailed:
         return plain(marked("{0}() failed"));
+    case BuildOutputUnsafe:
+        return plain(marked("{0} is not a plain file of the build; it was not delivered"));
     case BuildUserMissing:
-        return plain(marked("build user {0} does not exist"));
+        return plain(marked("build user {0} does not exist; it comes with the "
+                            "kobalt-filesystem package"));
     case BuildWorkerFailed:
         return plain(marked("the build process failed unexpectedly"));
 

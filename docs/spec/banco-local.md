@@ -27,7 +27,9 @@ deixaria arquivos instalados sem registro.
 **Leitura sem root**: `kpb query` e similares abrem o banco em modo somente leitura.
 Para isso funcionar em WAL, os arquivos `-wal` e `-shm` precisam existir e ser legíveis.
 O KPB mantém o WAL persistente (`SQLITE_FCNTL_PERSIST_WAL`) e grava os três arquivos com
-modo `0644` (D12), comportamento validado por teste (D76).
+modo `0644` (D12), comportamento validado por teste (D76). O `db.lck` é a exceção: tem
+modo `0600` e só o root o abre (D182). O diretório `var/lib/kpb` precisa pertencer a quem
+executa o KPB e não ter escrita para grupo ou outros (D181).
 
 ## Esquema (versão 1)
 

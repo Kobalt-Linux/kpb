@@ -2,6 +2,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <span>
 #include <string>
 #include <vector>
@@ -14,10 +15,15 @@
 namespace kpb::hooks {
 
 /// Where and with what hooks run.
+/// Told when a hook is about to run, so that its Description can be shown (D177).
+using HookListener = std::function<void(const Hook&)>;
+
 struct HookRunContext {
     std::filesystem::path root = "/";
     /// Names of the installed packages, for Depends (D103).
     std::span<const std::string> installed_packages;
+    /// Called just before the command of a hook runs; skipped hooks are not told.
+    HookListener started;
 };
 
 struct HookRunResult {

@@ -8,6 +8,7 @@ add_executable(kpb_unit_tests
     support/temporary_directory.cpp
     support/test_archive.cpp
     support/test_database.cpp
+    support/test_etc.cpp
     support/test_http_server.cpp
     support/test_package.cpp
     unit/accounts/account_files_test.cpp
@@ -16,9 +17,11 @@ add_executable(kpb_unit_tests
     unit/accounts/sysusers_parser_test.cpp
     unit/build/build_result_codec_test.cpp
     unit/build/recipe_build_test.cpp
+    unit/build/recipe_copy_test.cpp
     unit/build/source_preparation_test.cpp
     unit/cli/cli_output_test.cpp
     unit/cli/command_line_test.cpp
+    unit/cli/display_text_test.cpp
     unit/cli/settings_loader_test.cpp
     unit/config/config_test.cpp
     unit/core/account_name_test.cpp
@@ -29,6 +32,7 @@ add_executable(kpb_unit_tests
     unit/crypto/sha256_hasher_test.cpp
     unit/fs/atomic_write_test.cpp
     unit/fs/extended_attributes_test.cpp
+    unit/fs/tree_removal_test.cpp
     unit/hooks/command_line_test.cpp
     unit/hooks/hook_loader_test.cpp
     unit/hooks/hook_matching_test.cpp
@@ -53,7 +57,6 @@ add_executable(kpb_unit_tests
     unit/package/package_root_scanner_test.cpp
     unit/package/package_writer_test.cpp
     unit/package/post_processing_test.cpp
-    unit/process/command_test.cpp
     unit/process/process_runner_test.cpp
     unit/process/user_switch_test.cpp
     unit/recipe/attribute_list_test.cpp
@@ -89,6 +92,7 @@ catch_discover_tests(kpb_unit_tests)
 add_executable(kpb_integration_tests
     support/temporary_directory.cpp
     support/test_archive.cpp
+    support/test_database.cpp
     support/test_package.cpp
     support/test_root.cpp
     integration/build/recipe_build_test.cpp

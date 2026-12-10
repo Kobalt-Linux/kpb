@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "build/build_steps.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <fstream>
@@ -72,8 +73,15 @@ core::Expected<void> check_dependencies(const recipe::Recipe& recipe, bool with_
         return std::unexpected(missing.error());
     }
     if (!missing->empty()) {
+        // A name in both depends and makedepends is listed once.
+        std::vector<std::string> listed;
+        for (std::string& dependency : *missing) {
+            if (!std::ranges::contains(listed, dependency)) {
+                listed.push_back(std::move(dependency));
+            }
+        }
         return std::unexpected(
-            core::Error(core::ErrorCode::BuildMissingDependencies, std::move(*missing)));
+            core::Error(core::ErrorCode::BuildMissingDependencies, std::move(listed)));
     }
     return {};
 }

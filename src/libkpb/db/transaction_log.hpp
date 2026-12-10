@@ -33,7 +33,8 @@ public:
                                                      std::span<const TransactionItem> items,
                                                      std::int64_t started_at);
 
-    /// Marks a transaction as done or failed.
+    /// Marks a running transaction as done or failed. One already finished is left
+    /// as it is, so a done transaction never turns failed (D190).
     [[nodiscard]] core::Expected<void> finish(std::int64_t id, TransactionStatus status,
                                               std::int64_t finished_at);
 
@@ -52,6 +53,9 @@ public:
     /// Transactions still marked as running. Found while the lock is free, they
     /// were interrupted (D18).
     [[nodiscard]] core::Expected<std::vector<TransactionEntry>> find_running();
+
+    /// The status of the latest transaction, or nullopt if there is none.
+    [[nodiscard]] core::Expected<std::optional<TransactionStatus>> last_status();
 
     /// Hooks still marked as pending. Found while the lock is free, they never ran (D30).
     [[nodiscard]] core::Expected<std::vector<PendingHook>> find_pending_hooks();

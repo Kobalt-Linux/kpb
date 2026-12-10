@@ -2,8 +2,12 @@
 #include "fetch/source_fetcher.hpp"
 
 #include <cerrno>
+#include <cstdlib>
 #include <string>
 #include <system_error>
+
+#include <fcntl.h>
+#include <unistd.h>
 
 #include "core/hex.hpp"
 #include "fetch/file_checksum.hpp"
@@ -27,14 +31,33 @@ core::Expected<void> verify(const recipe::SourceEntry& source, const std::filesy
     return {};
 }
 
-/// Downloads into "<name>.part" and renames it once the hash matches.
+/// A name of the form "<name>.XXXXXX.part" that no other download uses (D195).
+/// The file is created to reserve the name and removed again: the downloader
+/// creates it with O_EXCL.
+core::Expected<std::filesystem::path> unique_partial_name(const std::filesystem::path& cached) {
+    std::string name = cached.string() + ".XXXXXX" + std::string(partial_suffix);
+    const int descriptor =
+        ::mkostemps(name.data(), static_cast<int>(partial_suffix.size()), O_CLOEXEC);
+    if (descriptor < 0) {
+        return std::unexpected(core::Error(core::ErrorCode::FileWriteFailed,
+                                           {cached.string(), std::to_string(errno)}));
+    }
+    ::close(descriptor);
+    ::unlink(name.c_str());
+    return std::filesystem::path(name);
+}
+
+/// Downloads into a unique ".part" file and renames it once the hash matches,
+/// so builds that fetch the same source at once never share a file.
 core::Expected<void> download_into_cache(const recipe::SourceEntry& source, const std::string& url,
                                          const std::filesystem::path& cached,
                                          const Downloader& download) {
-    std::filesystem::path partial = cached;
-    partial += partial_suffix;
+    auto reserved = unique_partial_name(cached);
+    if (!reserved) {
+        return std::unexpected(reserved.error());
+    }
+    const std::filesystem::path& partial = *reserved;
     std::error_code error;
-    std::filesystem::remove(partial, error);
 
     auto checked = download(url, partial).and_then([&] { return verify(source, partial); });
     if (!checked) {
@@ -57,7 +80,15 @@ core::Expected<std::filesystem::path> fetch_download(const recipe::SourceEntry& 
 
     std::error_code error;
     if (std::filesystem::exists(cached, error)) {
-        return verify(source, cached).transform([&] { return cached; });
+        auto valid = verify(source, cached);
+        if (valid) {
+            return cached;
+        }
+        if (valid.error().code() != core::ErrorCode::SourceHashMismatch) {
+            return std::unexpected(valid.error());
+        }
+        // A damaged cache entry is downloaded again (D193).
+        std::filesystem::remove(cached, error);
     }
     std::filesystem::create_directories(directory, error);
     if (error) {

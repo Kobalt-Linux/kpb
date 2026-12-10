@@ -2,7 +2,6 @@
 #pragma once
 
 #include <cstdint>
-#include <filesystem>
 #include <map>
 #include <optional>
 #include <set>
@@ -11,6 +10,7 @@
 #include <vector>
 
 #include "core/expected.hpp"
+#include "fs/root_directory.hpp"
 
 namespace kpb::accounts {
 
@@ -23,9 +23,9 @@ namespace kpb::accounts {
 /// except root:root, which is built in (D31).
 class AccountFiles {
 public:
-    /// Loads the files of `etc_directory`. Missing files count as empty.
-    [[nodiscard]] static core::Expected<AccountFiles>
-    load(const std::filesystem::path& etc_directory);
+    /// Loads the files of <root>/etc, reached inside the root only (D15, D181).
+    /// Missing files count as empty. `root` must outlive the object.
+    [[nodiscard]] static core::Expected<AccountFiles> load(const fs::RootDirectory& root);
 
     /// UID of a user name; "root" is 0 even when passwd is empty (D31).
     [[nodiscard]] std::optional<std::uint32_t> uid_of(std::string_view name) const;
@@ -55,7 +55,7 @@ public:
 private:
     /// The lines of one file, and whether it existed and changed.
     struct LineFile {
-        std::filesystem::path path;
+        std::string path; ///< Relative to the root.
         std::vector<std::string> lines;
         bool existed = false;
         bool changed = false;
@@ -66,13 +66,13 @@ private:
         std::size_t line = 0;
     };
 
-    explicit AccountFiles(std::filesystem::path etc_directory);
+    explicit AccountFiles(const fs::RootDirectory& root) noexcept;
 
     void index_passwd();
     void index_group();
     void index_gshadow();
 
-    std::filesystem::path etc_directory_;
+    const fs::RootDirectory* root_;
     LineFile passwd_;
     LineFile group_;
     LineFile shadow_;

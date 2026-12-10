@@ -30,6 +30,15 @@ std::vector<FiredHook> fired_hooks(std::span<const hooks::Hook> loaded, hooks::H
     return fired;
 }
 
+hooks::HookListener hook_listener(const TransactionEvents& events) {
+    if (!events.hook_started) {
+        return {};
+    }
+    return [&events](const hooks::Hook& hook) {
+        events.hook_started(hook.name, hook.description.value_or(""));
+    };
+}
+
 core::Expected<std::vector<core::Warning>>
 run_pre_transaction_hooks(std::span<const FiredHook> fired, const hooks::HookRunContext& context) {
     std::vector<core::Warning> warnings;

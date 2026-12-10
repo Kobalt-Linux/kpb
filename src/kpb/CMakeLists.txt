@@ -7,6 +7,7 @@ add_library(kpb_cli STATIC
     application.cpp
     command_line.cpp
     command_text.cpp
+    display_text.cpp
     commands/build_command.cpp
     commands/clean_command.cpp
     commands/files_command.cpp

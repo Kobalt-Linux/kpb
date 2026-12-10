@@ -72,7 +72,7 @@ TEST_CASE("a program that exits without reading does not hurt the caller", "[pro
     CHECK(run_process(options));
 }
 
-TEST_CASE("failures are reported like run_command does", "[process]") {
+TEST_CASE("failures are reported by kind", "[process]") {
     const std::array<std::string, 3> failing = {"/bin/sh", "-c", "exit 4"};
     CHECK(run_process(shell(failing)).error().code() == ErrorCode::ProcessFailed);
 
@@ -137,4 +137,46 @@ TEST_CASE("with collected output, only errors go to the log", "[process]") {
     REQUIRE(output);
     CHECK(*output == "data\nmore\n");
     CHECK(read(log) == "err\n");
+}
+
+TEST_CASE("a detached program reads /dev/null and has its own session (D184)", "[process]") {
+    const kpb::tests::TemporaryDirectory directory;
+    const std::string out = (directory.path() / "out").string();
+    const std::array<std::string, 3> command = {"/bin/sh", "-c",
+                                                "readlink /proc/self/fd/0 > '" + out +
+                                                    "'; ps -o sid= -p $$ >> '" + out +
+                                                    "'; echo $$ >> '" + out + "'"};
+    ProcessOptions options = shell(command);
+    options.detached = true;
+    REQUIRE(run_process(options));
+    std::istringstream lines(read(out));
+    std::string input;
+    std::string session;
+    std::string pid;
+    lines >> input >> session >> pid;
+    CHECK(input == "/dev/null");
+    CHECK(session == pid);
+}
+
+TEST_CASE("what a detached program leaves in its group is killed (D184)", "[process]") {
+    const kpb::tests::TemporaryDirectory directory;
+    const std::filesystem::path marker = directory.path() / "survived";
+    const std::array<std::string, 3> command = {
+        "/bin/sh", "-c", "(sleep 1; touch '" + marker.string() + "') >/dev/null 2>&1 &"};
+    ProcessOptions options = shell(command);
+    options.detached = true;
+    REQUIRE(run_process(options));
+    ::sleep(2);
+    CHECK_FALSE(std::filesystem::exists(marker));
+}
+
+TEST_CASE("programs inherit only the standard streams (D184)", "[process]") {
+    const kpb::tests::TemporaryDirectory directory;
+    const std::string out = (directory.path() / "out").string();
+    std::ofstream open_file(directory.path() / "held"); // a descriptor of this process
+    const std::array<std::string, 3> command = {"/bin/sh", "-c",
+                                                "ls /proc/self/fd | wc -l > '" + out + "'"};
+    REQUIRE(run_process(shell(command)));
+    // 0, 1, 2 and the one ls opens to list the directory.
+    CHECK(read(out) == "4\n");
 }

@@ -10,8 +10,10 @@
 #include "accounts/account_setup.hpp"
 #include "db/package_store.hpp"
 #include "db/sql_transaction.hpp"
+#include "db/transaction_log.hpp"
 #include "hooks/hook_loader.hpp"
 #include "transaction/backup_decision.hpp"
+#include "transaction/database_checkpoint.hpp"
 #include "transaction/dependency_check.hpp"
 #include "transaction/dependency_view.hpp"
 #include "transaction/disk_hash.hpp"
@@ -41,10 +43,6 @@ std::unexpected<core::Error> error(core::ErrorCode code, std::vector<std::string
 
 void append(std::vector<core::Warning>& to, std::vector<core::Warning> from) {
     std::ranges::move(from, std::back_inserter(to));
-}
-
-std::filesystem::path etc_of(const std::filesystem::path& root) {
-    return root / "etc";
 }
 
 /// The .INSTALL function of each step, and its arguments (docs/spec/pacote.md, D114).
@@ -255,14 +253,22 @@ core::Expected<void> InstallTransaction::check_relations() {
 
 core::Expected<void> InstallTransaction::check_files_and_owners() {
     db::PackageStore store(session_.database());
-    auto file_problems = check_file_conflicts(options_.root, store, packages_);
+    // Interrupted transactions were marked failed when the session opened (D118).
+    auto last = db::TransactionLog(session_.database()).last_status();
+    if (!last) {
+        return std::unexpected(last.error());
+    }
+    const LeftoverFiles leftovers = *last == db::TransactionStatus::Failed
+                                        ? LeftoverFiles::Expected
+                                        : LeftoverFiles::NotExpected;
+    auto file_problems = check_file_conflicts(options_.root, store, packages_, leftovers);
     if (!file_problems) {
         return std::unexpected(file_problems.error());
     }
     add_problems(std::move(*file_problems));
 
     auto declared = read_declared_accounts(packages_);
-    auto account_files = accounts::AccountFiles::load(etc_of(options_.root));
+    auto account_files = accounts::AccountFiles::load(session_.root());
     if (!declared || !account_files) {
         return std::unexpected(!declared ? declared.error() : account_files.error());
     }
@@ -274,6 +280,10 @@ core::Expected<void> InstallTransaction::check_files_and_owners() {
 
 void InstallTransaction::add_problems(std::vector<core::Error> found) {
     std::ranges::move(found, std::back_inserter(problems_));
+}
+
+std::vector<PrivilegedFile> InstallTransaction::privileged_files() const {
+    return privileged_files_of(packages_);
 }
 
 const std::vector<db::TransactionItem>& InstallTransaction::items() const noexcept {
@@ -306,7 +316,9 @@ core::Expected<TransactionResult> InstallTransaction::execute() {
         return std::unexpected(applied.error());
     }
     if (auto finished = run_post_steps(*history); !finished) {
-        return std::unexpected(finished.error());
+        // Committed already: the transaction is done, and its hooks stay pending (D30, D190).
+        warnings_.emplace_back(core::WarningCode::PostTransactionIncomplete,
+                               std::vector<std::string>{std::to_string(history->id())});
     }
     return TransactionResult{.transaction_id = history->id(), .warnings = std::move(warnings_)};
 }
@@ -324,7 +336,7 @@ core::Expected<void> InstallTransaction::apply(TransactionHistory& history) {
 core::Expected<void> InstallTransaction::run_pre_steps() {
     // Step 7: accounts.
     if (!declared_accounts_.empty()) {
-        if (auto created = accounts::create_missing_accounts(options_.root, declared_accounts_);
+        if (auto created = accounts::create_missing_accounts(session_.root(), declared_accounts_);
             !created) {
             return created;
         }
@@ -337,7 +349,9 @@ core::Expected<void> InstallTransaction::run_pre_steps() {
     const auto changes = package_changes();
     const auto fired = fired_hooks(hooks_before_, hooks::HookTiming::PreTransaction, changes);
     auto hook_warnings =
-        run_pre_transaction_hooks(fired, {.root = options_.root, .installed_packages = *names});
+        run_pre_transaction_hooks(fired, {.root = options_.root,
+                                          .installed_packages = *names,
+                                          .started = hook_listener(options_.events)});
     if (!hook_warnings) {
         return std::unexpected(hook_warnings.error());
     }
@@ -367,11 +381,11 @@ core::Expected<void> InstallTransaction::run_pre_steps() {
 core::Expected<void> InstallTransaction::extract() {
     // Step 9, first phase: everything to .kpb-tmp (D111).
     // Read again: step 7 may have added accounts.
-    auto accounts = accounts::AccountFiles::load(etc_of(options_.root));
+    auto accounts = accounts::AccountFiles::load(session_.root());
     if (!accounts) {
         return std::unexpected(accounts.error());
     }
-    StagedChanges staged;
+    StagedChanges staged(session_.root());
     for (std::size_t index = 0; index < packages_.size(); ++index) {
         const InspectedPackage& package = packages_[index];
         auto file = reopen_package(package);
@@ -384,7 +398,7 @@ core::Expected<void> InstallTransaction::extract() {
             if (!entry.sha256 || !std::ranges::contains(package.info.backups, entry.path)) {
                 continue;
             }
-            auto on_disk = hash_of_regular_file(options_.root / entry.path);
+            auto on_disk = hash_of_regular_file(session_.root(), entry.path);
             if (!on_disk) {
                 return std::unexpected(on_disk.error());
             }
@@ -398,7 +412,7 @@ core::Expected<void> InstallTransaction::extract() {
         }
 
         PackageStager stager({.package = package.info.pkgname,
-                              .root = options_.root,
+                              .root = session_.root(),
                               .accounts = *accounts,
                               .backup_actions = std::move(actions)},
                              staged);
@@ -428,12 +442,11 @@ core::Expected<void> InstallTransaction::remove_old_versions() {
             continue;
         }
         const db::PackageRecord& old = *decision.installed;
-        auto removed = remove_files(
-            options_.root, {.files = old.files, .backups = old.backups, .keep = arriving_paths});
-        if (!removed) {
-            return std::unexpected(removed.error());
-        }
-        append(warnings_, std::move(*removed));
+        // A file that cannot be removed only warns: the new version is already in
+        // place, and the database must say so (D190).
+        append(warnings_,
+               remove_files(session_.root(),
+                            {.files = old.files, .backups = old.backups, .keep = arriving_paths}));
 
         std::vector<std::string> unused;
         for (const db::DirectoryRecord& directory : old.directories) {
@@ -449,7 +462,7 @@ core::Expected<void> InstallTransaction::remove_old_versions() {
                 unused.push_back(directory.path);
             }
         }
-        remove_empty_directories(options_.root, std::move(unused));
+        remove_empty_directories(session_.root(), std::move(unused));
     }
     return {};
 }
@@ -471,7 +484,7 @@ core::Expected<void> InstallTransaction::record(TransactionHistory& history) {
 
     // Step 11: one SQL transaction for every package and the done status.
     db::PackageStore store(session_.database());
-    auto accounts = accounts::AccountFiles::load(etc_of(options_.root));
+    auto accounts = accounts::AccountFiles::load(session_.root());
     if (!accounts) {
         return std::unexpected(accounts.error());
     }
@@ -499,7 +512,10 @@ core::Expected<void> InstallTransaction::record(TransactionHistory& history) {
     if (auto committed = sql->commit(); !committed) {
         return committed;
     }
-    return session_.database().checkpoint();
+    if (auto warning = checkpoint_after_commit(session_.database())) {
+        warnings_.push_back(std::move(*warning));
+    }
+    return {};
 }
 
 core::Expected<void> InstallTransaction::run_post_steps(TransactionHistory& history) {
@@ -526,9 +542,12 @@ core::Expected<void> InstallTransaction::run_post_steps(TransactionHistory& hist
     if (!names) {
         return std::unexpected(names.error());
     }
-    auto hook_warnings = run_post_transaction_hooks(
-        hooks_after_, {.root = options_.root, .installed_packages = *names},
-        {.log = history.log(), .transaction_id = history.id()});
+    auto hook_warnings =
+        run_post_transaction_hooks(hooks_after_,
+                                   {.root = options_.root,
+                                    .installed_packages = *names,
+                                    .started = hook_listener(options_.events)},
+                                   {.log = history.log(), .transaction_id = history.id()});
     if (!hook_warnings) {
         return std::unexpected(hook_warnings.error());
     }
