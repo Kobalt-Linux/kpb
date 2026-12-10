@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "commands/verify_command.hpp"
+
+#include <algorithm>
+#include <format>
+#include <string>
+
+#include "i18n/translation.hpp"
+#include "i18n/warning_messages.hpp"
+#include "terminal.hpp"
+#include "verify/package_verification.hpp"
+
+namespace kpb::cli {
+
+ExitStatus run_verify(const Invocation& invocation) {
+    const auto report = verify::verify_packages(
+        {.root = invocation.global.root, .names = invocation.arguments});
+    if (!report) {
+        print_error(report.error());
+        return exit_status_for(report.error());
+    }
+    // Divergences and notes are the result (D167); what could not be checked
+    // is a warning (D165).
+    std::size_t divergences = 0;
+    for (const verify::Finding& finding : report->findings) {
+        const std::string line =
+            std::format("{}: {}", finding.package, i18n::describe(finding.detail));
+        switch (finding.kind) {
+        case verify::FindingKind::Divergence:
+            ++divergences;
+            print_result(line);
+            break;
+        case verify::FindingKind::Note:
+            print_result(line);
+            break;
+        case verify::FindingKind::Unverified:
+            print_message(i18n::tr("warning: ") + line);
+            break;
+        }
+    }
+    print_message(i18n::fill(i18n::tr("{0} packages and {1} paths checked, {2} differences"),
+                             {{std::to_string(report->packages), std::to_string(report->paths),
+                               std::to_string(divergences)}}));
+    return divergences == 0 ? ExitStatus::Success : ExitStatus::Failure;
+}
+
+} // namespace kpb::cli

@@ -117,6 +117,9 @@ msgstr "Nome"
 msgid "None"
 msgstr "Nenhum"
 
+msgid "Nothing to clean."
+msgstr "Nada para limpar."
+
 msgid "Optional deps"
 msgstr "Dependências opcionais"
 
@@ -174,6 +177,9 @@ msgid ""
 "  owns <path>          show which package owns a path\n"
 "  history              list the transactions\n"
 "  mark <name...>       change why packages are installed (--explicit or --deps)\n"
+"  verify [name...]     compare installed packages with the disk\n"
+"  clean                remove cached packages that are not installed, and sources\n"
+"      --all            also remove the installed versions\n"
 "\n"
 "Options:\n"
 "  --root <dir>         operate on another root\n"
@@ -206,6 +212,9 @@ msgstr ""
 "  owns <caminho>       diz qual pacote é dono de um caminho\n"
 "  history              lista as transações\n"
 "  mark <nome...>       muda o motivo da instalação (--explicit ou --deps)\n"
+"  verify [nome...]     compara os pacotes instalados com o disco\n"
+"  clean                remove do cache os pacotes não instalados e as fontes\n"
+"      --all            remove também as versões instaladas\n"
 "\n"
 "Opções:\n"
 "  --root <dir>         opera em outra raiz\n"
@@ -368,6 +377,14 @@ msgstr "o atributo estendido {1} de {0} foi descartado"
 
 msgid "failed"
 msgstr "falhou"
+
+#, c++-format
+msgid "group {0} no longer exists"
+msgstr "o grupo {0} não existe mais"
+
+#, c++-format
+msgid "group {0} was GID {1} at installation and is now GID {2}"
+msgstr "o grupo {0} tinha GID {1} na instalação e agora tem GID {2}"
 
 #, c++-format
 msgid "hard link {0} was stored as a symbolic link to {1}"
@@ -596,6 +613,14 @@ msgid "upgrade"
 msgstr "atualizar"
 
 #, c++-format
+msgid "user {0} no longer exists"
+msgstr "o usuário {0} não existe mais"
+
+#, c++-format
+msgid "user {0} was UID {1} at installation and is now UID {2}"
+msgstr "o usuário {0} tinha UID {1} na instalação e agora tem UID {2}"
+
+#, c++-format
 msgid "version {0} has no pkgrel"
 msgstr "a versão {0} não tem pkgrel"
 
@@ -609,6 +634,10 @@ msgstr "{0} e {1} não podem ser usados juntos"
 #, c++-format
 msgid "{0} belongs to account {1}, which no dependency creates"
 msgstr "{0} pertence à conta {1}, que nenhuma dependência cria"
+
+#, c++-format
+msgid "{0} cache entries will be removed, freeing {1}."
+msgstr "{0} entradas do cache serão removidas, liberando {1}."
 
 #, c++-format
 msgid "{0} changed while it was being installed"
@@ -625,6 +654,10 @@ msgstr "{0} conflita com {1} ({2})"
 #, c++-format
 msgid "{0} contains the path of the build directory"
 msgstr "{0} contém o caminho do diretório de build"
+
+#, c++-format
+msgid "{0} could not be verified: {1}"
+msgstr "não foi possível verificar {0}: {1}"
 
 #, c++-format
 msgid "{0} does not match its {1} in .FILES"
@@ -667,6 +700,10 @@ msgid "{0} is in the package but not in .FILES"
 msgstr "{0} está no pacote, mas não no .FILES"
 
 #, c++-format
+msgid "{0} is missing"
+msgstr "{0} não existe"
+
+#, c++-format
 msgid "{0} is not a package: invalid {1}"
 msgstr "{0} não é um pacote: {1} inválido"
 
@@ -705,6 +742,10 @@ msgstr "{0} precisa de {1}, que esta transação remove"
 #, c++-format
 msgid "{0} on disk is not of the type {1} installs"
 msgstr "{0} no disco não é do tipo que {1} instala"
+
+#, c++-format
+msgid "{0} packages and {1} paths checked, {2} differences"
+msgstr "{0} pacotes e {1} caminhos verificados, {2} diferenças"
 
 #, c++-format
 msgid "{0} was killed by signal {1}"
@@ -755,6 +796,18 @@ msgid "{0}, line {1}: unknown key {2}"
 msgstr "{0}, linha {1}: chave {2} desconhecida"
 
 #, c++-format
+msgid "{0}: capabilities differ (expected {1})"
+msgstr "{0}: as capabilities diferem (esperado {1})"
+
+#, c++-format
+msgid "{0}: contents differ"
+msgstr "{0}: o conteúdo difere"
+
+#, c++-format
+msgid "{0}: group differs (expected GID {1}, found {2})"
+msgstr "{0}: o grupo difere (esperado GID {1}, encontrado {2})"
+
+#, c++-format
 msgid "{0}: installing by name needs repositories, which do not exist yet; give a package file"
 msgstr "{0}: instalar pelo nome exige repositórios, que ainda não existem; informe um arquivo de pacote"
 
@@ -763,12 +816,36 @@ msgid "{0}: invalid {1}: {2}"
 msgstr "{0}: {1} inválido: {2}"
 
 #, c++-format
+msgid "{0}: link target differs (expected {1}, found {2})"
+msgstr "{0}: o alvo do link difere (esperado {1}, encontrado {2})"
+
+#, c++-format
 msgid "{0}: missing argument"
 msgstr "{0}: falta um argumento"
 
 #, c++-format
+msgid "{0}: mode differs (expected {1}, found {2})"
+msgstr "{0}: o modo difere (esperado {1}, encontrado {2})"
+
+#, c++-format
+msgid "{0}: modified (backup file)"
+msgstr "{0}: modificado (arquivo de backup)"
+
+#, c++-format
+msgid "{0}: owner differs (expected UID {1}, found {2})"
+msgstr "{0}: o dono difere (esperado UID {1}, encontrado {2})"
+
+#, c++-format
+msgid "{0}: size differs (expected {1} bytes, found {2})"
+msgstr "{0}: o tamanho difere (esperado {1} bytes, encontrado {2})"
+
+#, c++-format
 msgid "{0}: too many arguments"
 msgstr "{0}: argumentos demais"
+
+#, c++-format
+msgid "{0}: type differs (expected {1}, found {2})"
+msgstr "{0}: o tipo difere (esperado {1}, encontrado {2})"
 
 #, c++-format
 msgid "{1} is repeated in {0}"

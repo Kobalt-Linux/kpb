@@ -16,8 +16,7 @@ ExitStatus run_remove(const Invocation& invocation) {
     options.command = invocation.command_text;
     const ConfirmationRequest confirmation{.assume_yes = invocation.global.yes,
                                            .break_deps = options.break_deps};
-    return run_transaction(transaction::RemoveTransaction::plan(std::move(options)),
-                           confirmation);
+    return run_transaction(transaction::RemoveTransaction::plan(std::move(options)), confirmation);
 }
 
 } // namespace kpb::cli

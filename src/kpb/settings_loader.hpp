@@ -19,7 +19,7 @@ struct Identity {
 
 /// Where the configuration files are.
 struct ConfigLocations {
-    std::filesystem::path system_directory; ///< /etc/kpb of the running system (D150).
+    std::filesystem::path system_directory;            ///< /etc/kpb of the running system (D150).
     std::optional<std::filesystem::path> general_file; ///< --config
 };
 

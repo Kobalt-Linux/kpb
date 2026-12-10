@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -19,5 +20,11 @@ inline constexpr std::string_view capability_xattr_name = "security.capability";
 /// This is the only code that touches libcap (D61).
 [[nodiscard]] core::Expected<std::vector<std::uint8_t>>
 capability_xattr_from_text(std::string_view text);
+
+/// Whether two security.capability values grant the same capabilities. Revision
+/// 3 adds a root UID for user namespaces, which is not compared: a value written
+/// as revision 2 may be read back as revision 3. Anything unreadable is unequal.
+[[nodiscard]] bool same_capabilities(std::span<const std::uint8_t> first,
+                                     std::span<const std::uint8_t> second) noexcept;
 
 } // namespace kpb::package

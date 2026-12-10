@@ -8,6 +8,7 @@ add_library(kpb_cli STATIC
     command_line.cpp
     command_text.cpp
     commands/build_command.cpp
+    commands/clean_command.cpp
     commands/files_command.cpp
     commands/history_command.cpp
     commands/info_command.cpp
@@ -16,6 +17,7 @@ add_library(kpb_cli STATIC
     commands/owns_command.cpp
     commands/query_command.cpp
     commands/remove_command.cpp
+    commands/verify_command.cpp
     exit_status.cpp
     help_text.cpp
     installed_database.cpp

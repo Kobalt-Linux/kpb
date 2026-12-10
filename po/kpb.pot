@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 00:12+0000\n"
+"POT-Creation-Date: 2026-12-10 00:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -121,6 +121,9 @@ msgstr ""
 msgid "None"
 msgstr ""
 
+msgid "Nothing to clean."
+msgstr ""
+
 msgid "Optional deps"
 msgstr ""
 
@@ -180,6 +183,10 @@ msgid ""
 "  history              list the transactions\n"
 "  mark <name...>       change why packages are installed (--explicit or --"
 "deps)\n"
+"  verify [name...]     compare installed packages with the disk\n"
+"  clean                remove cached packages that are not installed, and "
+"sources\n"
+"      --all            also remove the installed versions\n"
 "\n"
 "Options:\n"
 "  --root <dir>         operate on another root\n"
@@ -343,6 +350,14 @@ msgid "extended attribute {1} of {0} was discarded"
 msgstr ""
 
 msgid "failed"
+msgstr ""
+
+#, c++-format
+msgid "group {0} no longer exists"
+msgstr ""
+
+#, c++-format
+msgid "group {0} was GID {1} at installation and is now GID {2}"
 msgstr ""
 
 #, c++-format
@@ -572,6 +587,14 @@ msgid "upgrade"
 msgstr ""
 
 #, c++-format
+msgid "user {0} no longer exists"
+msgstr ""
+
+#, c++-format
+msgid "user {0} was UID {1} at installation and is now UID {2}"
+msgstr ""
+
+#, c++-format
 msgid "version {0} has no pkgrel"
 msgstr ""
 
@@ -584,6 +607,10 @@ msgstr ""
 
 #, c++-format
 msgid "{0} belongs to account {1}, which no dependency creates"
+msgstr ""
+
+#, c++-format
+msgid "{0} cache entries will be removed, freeing {1}."
 msgstr ""
 
 #, c++-format
@@ -600,6 +627,10 @@ msgstr ""
 
 #, c++-format
 msgid "{0} contains the path of the build directory"
+msgstr ""
+
+#, c++-format
+msgid "{0} could not be verified: {1}"
 msgstr ""
 
 #, c++-format
@@ -643,6 +674,10 @@ msgid "{0} is in the package but not in .FILES"
 msgstr ""
 
 #, c++-format
+msgid "{0} is missing"
+msgstr ""
+
+#, c++-format
 msgid "{0} is not a package: invalid {1}"
 msgstr ""
 
@@ -680,6 +715,10 @@ msgstr ""
 
 #, c++-format
 msgid "{0} on disk is not of the type {1} installs"
+msgstr ""
+
+#, c++-format
+msgid "{0} packages and {1} paths checked, {2} differences"
 msgstr ""
 
 #, c++-format
@@ -731,6 +770,18 @@ msgid "{0}, line {1}: unknown key {2}"
 msgstr ""
 
 #, c++-format
+msgid "{0}: capabilities differ (expected {1})"
+msgstr ""
+
+#, c++-format
+msgid "{0}: contents differ"
+msgstr ""
+
+#, c++-format
+msgid "{0}: group differs (expected GID {1}, found {2})"
+msgstr ""
+
+#, c++-format
 msgid ""
 "{0}: installing by name needs repositories, which do not exist yet; give a "
 "package file"
@@ -741,11 +792,35 @@ msgid "{0}: invalid {1}: {2}"
 msgstr ""
 
 #, c++-format
+msgid "{0}: link target differs (expected {1}, found {2})"
+msgstr ""
+
+#, c++-format
 msgid "{0}: missing argument"
 msgstr ""
 
 #, c++-format
+msgid "{0}: mode differs (expected {1}, found {2})"
+msgstr ""
+
+#, c++-format
+msgid "{0}: modified (backup file)"
+msgstr ""
+
+#, c++-format
+msgid "{0}: owner differs (expected UID {1}, found {2})"
+msgstr ""
+
+#, c++-format
+msgid "{0}: size differs (expected {1} bytes, found {2})"
+msgstr ""
+
+#, c++-format
 msgid "{0}: too many arguments"
+msgstr ""
+
+#, c++-format
+msgid "{0}: type differs (expected {1}, found {2})"
 msgstr ""
 
 #, c++-format

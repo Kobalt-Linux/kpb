@@ -75,10 +75,9 @@ ExitStatus run_query(const Invocation& invocation) {
         return failed(database.error());
     }
     if (!*database) { // nothing installed
-        return invocation.arguments.empty()
-                   ? ExitStatus::Success
-                   : failed(core::Error(core::ErrorCode::PackageNotFound,
-                                        {invocation.arguments.front()}));
+        return invocation.arguments.empty() ? ExitStatus::Success
+                                            : failed(core::Error(core::ErrorCode::PackageNotFound,
+                                                                 {invocation.arguments.front()}));
     }
     db::PackageStore store(**database);
     return invocation.arguments.empty() ? list_packages(store, invocation)

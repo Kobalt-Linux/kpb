@@ -135,9 +135,9 @@ core::Expected<std::optional<PackageRecord>> PackageStore::find(std::string_view
 
 core::Expected<std::vector<PackageSummary>> PackageStore::list(std::optional<InstallReason> only) {
     const std::string_view sql =
-        only ? "SELECT name, epoch, pkgver, pkgrel, description, reason FROM packages"
+        only ? "SELECT name, epoch, pkgver, pkgrel, description, reason, arch FROM packages"
                " WHERE reason = ?1 ORDER BY name"
-             : "SELECT name, epoch, pkgver, pkgrel, description, reason FROM packages"
+             : "SELECT name, epoch, pkgver, pkgrel, description, reason, arch FROM packages"
                " ORDER BY name";
     const std::optional<std::string_view> reason_text =
         only ? std::optional(to_column_text(*only)) : std::nullopt;
@@ -155,7 +155,8 @@ core::Expected<std::vector<PackageSummary>> PackageStore::list(std::optional<Ins
                                   .pkgver = row.column_text(2),
                                   .pkgrel = row.column_integer(3),
                                   .description = row.column_text(4),
-                                  .reason = *reason};
+                                  .reason = *reason,
+                                  .arch = row.column_text(6)};
         });
 }
 

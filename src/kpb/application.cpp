@@ -5,6 +5,7 @@
 
 #include "command_line.hpp"
 #include "commands/build_command.hpp"
+#include "commands/clean_command.hpp"
 #include "commands/files_command.hpp"
 #include "commands/history_command.hpp"
 #include "commands/info_command.hpp"
@@ -13,6 +14,7 @@
 #include "commands/owns_command.hpp"
 #include "commands/query_command.hpp"
 #include "commands/remove_command.hpp"
+#include "commands/verify_command.hpp"
 #include "exit_status.hpp"
 #include "help_text.hpp"
 #include "i18n/translation.hpp"
@@ -44,6 +46,10 @@ ExitStatus dispatch(const Invocation& invocation) {
         return run_history(invocation);
     case CommandName::Mark:
         return run_mark(invocation);
+    case CommandName::Verify:
+        return run_verify(invocation);
+    case CommandName::Clean:
+        return run_clean(invocation);
     }
     return ExitStatus::Failure;
 }

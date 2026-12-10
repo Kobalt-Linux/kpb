@@ -26,7 +26,7 @@ struct ConfigSource {
 ///
 /// Fails with ConfigInvalidLine, ConfigUnknownKey (a key not in `known_keys`)
 /// or ConfigDuplicateKey.
-[[nodiscard]] core::Expected<ConfigValues> parse_config(const ConfigSource& source,
-                                                        std::span<const std::string_view> known_keys);
+[[nodiscard]] core::Expected<ConfigValues>
+parse_config(const ConfigSource& source, std::span<const std::string_view> known_keys);
 
 } // namespace kpb::config

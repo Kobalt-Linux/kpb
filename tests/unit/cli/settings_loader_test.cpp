@@ -81,7 +81,7 @@ TEST_CASE("a broken build.conf or a missing --config file is an error", "[cli]")
     CHECK(test.load(false).error().code() == ErrorCode::ConfigUnknownKey);
 
     CHECK(kpb::cli::check_general_config(
-              {.system_directory = test.system.path(), .general_file = {}}));
+        {.system_directory = test.system.path(), .general_file = {}}));
     CHECK(kpb::cli::check_general_config({.system_directory = test.system.path(),
                                           .general_file = test.system.path() / "other.conf"})
               .error()

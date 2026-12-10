@@ -32,9 +32,9 @@ std::vector<std::string> caller_environment() {
 
 std::filesystem::path recipe_directory(const Invocation& invocation) {
     std::error_code error;
-    const std::filesystem::path given =
-        invocation.arguments.empty() ? std::filesystem::path(".")
-                                     : std::filesystem::path(invocation.arguments.front());
+    const std::filesystem::path given = invocation.arguments.empty()
+                                            ? std::filesystem::path(".")
+                                            : std::filesystem::path(invocation.arguments.front());
     std::filesystem::path absolute = std::filesystem::absolute(given, error);
     return error ? given : absolute.lexically_normal();
 }

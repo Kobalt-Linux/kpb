@@ -67,10 +67,10 @@ std::vector<std::string> relations_of(const db::PackageRecord& record, db::Relat
         if (relation.kind != kind) {
             continue;
         }
-        texts.push_back(kind == db::RelationKind::Optdepends
-                            ? optional_dependency_line(relation_text(relation),
-                                                       relation.note.value_or(""))
-                            : relation_text(relation));
+        texts.push_back(
+            kind == db::RelationKind::Optdepends
+                ? optional_dependency_line(relation_text(relation), relation.note.value_or(""))
+                : relation_text(relation));
     }
     return texts;
 }
@@ -106,8 +106,8 @@ std::string time_text(std::int64_t unix_time) {
         return std::to_string(unix_time);
     }
     std::array<char, 32> buffer{};
-    const std::size_t length = std::strftime(buffer.data(), buffer.size(), "%Y-%m-%dT%H:%M:%S%z",
-                                             &local);
+    const std::size_t length =
+        std::strftime(buffer.data(), buffer.size(), "%Y-%m-%dT%H:%M:%S%z", &local);
     std::string text(buffer.data(), length);
     if (text.size() > 2) { // "-0300" becomes "-03:00", as ISO 8601 writes it
         text.insert(text.size() - 2, ":");
@@ -196,8 +196,8 @@ void print_fields(std::span<const Field> fields) {
     }
     const std::string indent(width + 3, ' ');
     for (const Field& field : fields) {
-        std::string line = field.label + std::string(width - display_width(field.label), ' ') +
-                           " : ";
+        std::string line =
+            field.label + std::string(width - display_width(field.label), ' ') + " : ";
         for (const char character : field.value) {
             line += character;
             if (character == '\n') {

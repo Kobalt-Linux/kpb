@@ -163,6 +163,22 @@
 | D158 | 2026-12-09 | **`kpb install <arquivo...>`:** os argumentos são arquivos. Um nome sem `/` que não termina em `.kpkg.tar.zst` dá o erro de que repositórios ainda não existem, para que o comando já tenha o formato futuro. |
 | D159 | 2026-12-09 | **Formatos de saída:** `query` mostra `nome versão` por linha; `query <nome>` e `info <arquivo>` mostram `Campo : valor`, com rótulos traduzidos (o `query` inclui motivo e data da instalação); `files` mostra um caminho por linha com `/` na frente; `owns` mostra o pacote e a versão donos do caminho e sai com 1 se não houver dono; `history` mostra id, data local em ISO 8601, ações, status e comando. |
 | D160 | 2026-12-09 | **Linha de comando no histórico:** `transactions.command` guarda o `argv`, com cada argumento que o shell dividiria ou expandiria entre aspas simples, para que a linha possa ser copiada e executada de novo. |
+| D161 | 2026-12-09 | **Alcance do `kpb verify`:** sem argumento, confere todos os pacotes instalados. Com nomes (um ou vários), só esses, e um nome não instalado é erro. |
+| D162 | 2026-12-09 | **O que o `verify` compara**, sem seguir symlinks: em arquivos comuns, existência, tipo, modo (com setuid/setgid), UID e GID numéricos, tamanho, SHA-256 e capabilities; em symlinks, existência e alvo; em diretórios, existência, tipo, modo, UID e GID. O mtime não é comparado. |
+| D163 | 2026-12-09 | **Arquivos de `backup` no `verify`:** conteúdo diferente é uma observação, não uma divergência. Modo, dono e existência continuam contando. |
+| D164 | 2026-12-09 | **Contas no `verify`:** cada dono também é resolvido pelo nome no `/etc/passwd` e no `/etc/group` da raiz. Um nome que agora tem outro número, ou que não existe mais, é divergência, mostrada uma vez por pacote. |
+| D165 | 2026-12-09 | **`verify` sem root:** roda como usuário comum. O que não pode ser lido fica como "não verificado", um aviso que não conta como divergência. |
+| D166 | 2026-12-09 | **`verify` sem lock:** só lê, como o `query`. Uma transação simultânea pode gerar falsos positivos. O `verify` não entra no histórico. |
+| D167 | 2026-12-09 | **Saída do `verify`:** cada divergência ou observação é uma linha `pacote: caminho: o que difere` na saída padrão, e um resumo vai para a saída de erro. Sai com 0 sem divergências e com 1 se houver alguma. |
+| D168 | 2026-12-09 | **`verify` sem opções no 1º marco:** o SHA-256 é sempre calculado. Um modo rápido, só com metadados, pode vir depois. |
+| D169 | 2026-12-09 | **Módulo `verify`** na arquitetura: confere pacotes instalados contra o disco e as contas, e depende de `db`, `accounts` e `package`. |
+| D170 | 2026-12-09 | **Diretórios do `kpb clean`:** o cache de pacotes é sempre `/var/cache/kpb/pkg/`, nunca o `PKGDEST`, e só é limpo como root. O cache de fontes é o `SRCDEST` configurado, então um usuário comum limpa só as próprias fontes. |
+| D171 | 2026-12-09 | **O que o `clean` apaga:** sem opção, os pacotes do cache que não são a versão instalada, com seus `.log`, e todas as fontes. Com `--all`, também os pacotes das versões instaladas. |
+| D172 | 2026-12-09 | **Versão instalada no `clean`:** vem do banco da `--root`, que por padrão é `/`. O cache continua sendo o do sistema que executa (D150). |
+| D173 | 2026-12-09 | **Segurança do `clean`:** só apaga entradas no formato que o KPB cria (`*.kpkg.tar.zst` e `*.log` no cache de pacotes, diretórios `<sha256>/` no de fontes), nunca segue symlinks e deixa intocado o que não reconhece. Entradas com arquivo `.part` ficam de fora, porque podem estar em andamento. |
+| D174 | 2026-12-09 | **Confirmação do `clean`:** mostra quantas entradas e quanto espaço serão liberados e pergunta como na D152. |
+| D175 | 2026-12-09 | **Falhas no `clean`:** uma entrada que não pode ser apagada vira aviso e a limpeza continua. No fim, sai com 1 se houve alguma falha. |
+| D176 | 2026-12-09 | **Código do `clean`** no módulo `fetch`, dono do cache. |
 
 ## Em aberto
 

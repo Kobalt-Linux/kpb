@@ -26,12 +26,24 @@ TEST_CASE("exit statuses follow D154", "[cli]") {
 
 TEST_CASE("the summary lists each package with its action and versions (D152)", "[cli]") {
     const std::vector<kpb::db::TransactionItem> items = {
-        {.action = TransactionAction::Upgrade, .name = "zlib", .old_version = "1.3-1",
-         .new_version = "1.3.1-1", .old_reason = {}, .new_reason = {}},
-        {.action = TransactionAction::Install, .name = "openssl", .old_version = {},
-         .new_version = "3.4-1", .old_reason = {}, .new_reason = {}},
-        {.action = TransactionAction::Remove, .name = "tool", .old_version = "2-1",
-         .new_version = {}, .old_reason = {}, .new_reason = {}},
+        {.action = TransactionAction::Upgrade,
+         .name = "zlib",
+         .old_version = "1.3-1",
+         .new_version = "1.3.1-1",
+         .old_reason = {},
+         .new_reason = {}},
+        {.action = TransactionAction::Install,
+         .name = "openssl",
+         .old_version = {},
+         .new_version = "3.4-1",
+         .old_reason = {},
+         .new_reason = {}},
+        {.action = TransactionAction::Remove,
+         .name = "tool",
+         .old_version = "2-1",
+         .new_version = {},
+         .old_reason = {},
+         .new_reason = {}},
     };
     CHECK(kpb::cli::summary_lines(items) == std::vector<std::string>{
                                                 "  upgrade  zlib     1.3-1 -> 1.3.1-1",

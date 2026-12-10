@@ -63,9 +63,9 @@ build::BuildSettings to_settings(const config::BuildConfig& config, const Identi
     const std::filesystem::path package_destination =
         identity.is_root ? std::filesystem::path(root_package_destination)
                          : identity.working_directory;
-    const std::filesystem::path source_cache =
-        identity.is_root ? std::filesystem::path(root_source_cache)
-                         : identity.cache_home / "kpb" / "src";
+    const std::filesystem::path source_cache = identity.is_root
+                                                   ? std::filesystem::path(root_source_cache)
+                                                   : identity.cache_home / "kpb" / "src";
     return {
         .build_root = config.build_root.value_or(default_build_root),
         .package_destination = config.package_destination.value_or(package_destination),
@@ -79,8 +79,7 @@ build::BuildSettings to_settings(const config::BuildConfig& config, const Identi
                   .ldflags = config.ldflags.value_or(""),
                   .makeflags = config.makeflags.value_or("")},
         .packager = config.packager,
-        .compression_level =
-            config.compression_level.value_or(package::default_compression_level),
+        .compression_level = config.compression_level.value_or(package::default_compression_level),
         .default_options = package_options(config.options),
         .default_check = config.options.check.value_or(true),
     };

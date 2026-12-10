@@ -16,6 +16,7 @@ struct PackageSummary {
     std::int64_t pkgrel = 0;
     std::string description;
     InstallReason reason = InstallReason::Explicit;
+    std::string arch;
 };
 
 } // namespace kpb::db

@@ -55,4 +55,26 @@ list_extended_attributes(const std::filesystem::path& path) {
     }
 }
 
+core::Expected<std::optional<std::vector<std::uint8_t>>>
+read_extended_attribute(const std::filesystem::path& path, const std::string& name) {
+    while (true) {
+        const ssize_t needed = ::lgetxattr(path.c_str(), name.c_str(), nullptr, 0);
+        if (needed < 0) {
+            if (errno == ENODATA || errno == ENOTSUP) {
+                return std::nullopt;
+            }
+            return read_failed(path, errno);
+        }
+        std::vector<std::uint8_t> value(static_cast<std::size_t>(needed));
+        const ssize_t filled = ::lgetxattr(path.c_str(), name.c_str(), value.data(), value.size());
+        if (filled >= 0) {
+            value.resize(static_cast<std::size_t>(filled));
+            return value;
+        }
+        if (errno != ERANGE) {
+            return read_failed(path, errno);
+        }
+    }
+}
+
 } // namespace kpb::fs

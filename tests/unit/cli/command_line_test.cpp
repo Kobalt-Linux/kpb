@@ -67,6 +67,8 @@ TEST_CASE("usage errors are reported (D151)", "[cli]") {
              {"mark", "zlib"},
              {"mark", "--explicit", "--deps", "zlib"},
              {"--root"},
+             {"clean", "extra"},
+             {"verify", "--all"},
          }) {
         CAPTURE(arguments);
         const auto parsed = parse(arguments);
@@ -90,4 +92,15 @@ TEST_CASE("the history gets the command line, quoted as in a shell (D160)", "[cl
     CHECK(kpb::cli::shell_quoted("") == "''");
     CHECK(kpb::cli::shell_quoted("/usr/bin/a-b_c.d=1") == "/usr/bin/a-b_c.d=1");
     CHECK(kpb::cli::shell_quoted("$HOME") == "'$HOME'");
+}
+
+TEST_CASE("verify takes names and clean takes --all (D161, D171)", "[cli]") {
+    const auto verify = parse({"verify", "zlib", "openssl"});
+    REQUIRE(verify);
+    CHECK(verify->invocation.command == CommandName::Verify);
+    CHECK(verify->invocation.arguments.size() == 2);
+    const auto clean = parse({"clean", "--all"});
+    REQUIRE(clean);
+    CHECK(clean->invocation.command == CommandName::Clean);
+    CHECK(clean->invocation.has("--all"));
 }

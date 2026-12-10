@@ -29,6 +29,9 @@ Commands:
   owns <path>          show which package owns a path
   history              list the transactions
   mark <name...>       change why packages are installed (--explicit or --deps)
+  verify [name...]     compare installed packages with the disk
+  clean                remove cached packages that are not installed, and sources
+      --all            also remove the installed versions
 
 Options:
   --root <dir>         operate on another root

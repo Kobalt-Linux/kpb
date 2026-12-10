@@ -24,6 +24,8 @@ enum class CommandName : std::uint8_t {
     Owns,
     History,
     Mark,
+    Verify,
+    Clean,
 };
 
 /// Options every command accepts (docs/arquitetura.md, section 4).

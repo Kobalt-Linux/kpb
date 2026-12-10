@@ -12,17 +12,17 @@ namespace kpb::config {
 namespace {
 
 constexpr std::array<std::string_view, 10> known_keys = {
-    "CFLAGS", "CXXFLAGS", "LDFLAGS",  "MAKEFLAGS",         "BUILDDIR",
-    "PKGDEST", "SRCDEST", "PACKAGER", "COMPRESSION_LEVEL", "OPTIONS"};
+    "CFLAGS",  "CXXFLAGS", "LDFLAGS",  "MAKEFLAGS",         "BUILDDIR",
+    "PKGDEST", "SRCDEST",  "PACKAGER", "COMPRESSION_LEVEL", "OPTIONS"};
 
 constexpr int lowest_level = 1;
 constexpr int highest_level = 22;
 
 std::unexpected<core::Error> invalid(const ConfigSource& source, std::string_view key,
                                      std::string_view value) {
-    return std::unexpected(core::Error(core::ErrorCode::ConfigInvalidValue,
-                                       {std::string(source.file_name), std::string(key),
-                                        std::string(value)}));
+    return std::unexpected(
+        core::Error(core::ErrorCode::ConfigInvalidValue,
+                    {std::string(source.file_name), std::string(key), std::string(value)}));
 }
 
 bool is_one_line(std::string_view text) noexcept {
@@ -97,8 +97,8 @@ bool store(BuildConfig& config, std::string_view key, const std::string& value) 
             return true;
         }
     }
-    const std::array<std::pair<std::string_view, std::optional<std::filesystem::path>*>, 3>
-        paths = {{
+    const std::array<std::pair<std::string_view, std::optional<std::filesystem::path>*>, 3> paths =
+        {{
             {"BUILDDIR", &config.build_root},
             {"PKGDEST", &config.package_destination},
             {"SRCDEST", &config.source_cache},
@@ -120,7 +120,8 @@ bool store(BuildConfig& config, std::string_view key, const std::string& value) 
     return options.has_value();
 }
 
-template <typename T> void take(std::optional<T>& target, const std::optional<T>& overlay) {
+template <typename T>
+void take(std::optional<T>& target, const std::optional<T>& overlay) {
     if (overlay) {
         target = overlay;
     }

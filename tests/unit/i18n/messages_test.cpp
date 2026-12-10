@@ -29,8 +29,7 @@ TEST_CASE("a broken pattern does not throw", "[i18n]") {
 }
 
 TEST_CASE("errors become sentences with their parameters", "[i18n]") {
-    CHECK(describe(Error(ErrorCode::PackageNotFound, {"zlib"})) ==
-          "package zlib is not installed");
+    CHECK(describe(Error(ErrorCode::PackageNotFound, {"zlib"})) == "package zlib is not installed");
     CHECK(describe(Error(ErrorCode::PackageOlderThanInstalled, {"zlib", "1.3-1", "1.2-1"})) ==
           "zlib 1.2-1 is older than the installed 1.3-1; use --downgrade");
 }

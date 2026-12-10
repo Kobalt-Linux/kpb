@@ -5,6 +5,12 @@
 
 namespace kpb::i18n {
 
+namespace {
+
+constexpr std::size_t second = 1;
+
+} // namespace
+
 MessageSource warning_message(core::WarningCode code) noexcept {
     using enum core::WarningCode;
     switch (code) {
@@ -39,11 +45,45 @@ MessageSource warning_message(core::WarningCode code) noexcept {
     case BackupSavedAsSave:
         return plain(marked("{0} was modified and was kept as {0}.kpbsave"));
     case DirectoryAttributesDiffer:
-        return plain(marked("directory {0} already exists with another owner or mode; it was kept"));
+        return plain(
+            marked("directory {0} already exists with another owner or mode; it was kept"));
     case InstallScriptSkipped:
         return plain(marked("the install script of {0} was skipped: there is no bash in the root"));
     case InstallScriptFailed:
         return plain(marked("{1} of the install script of {0} failed"));
+
+    case VerifyMissing:
+        return plain(marked("{0} is missing"));
+    case VerifyTypeDiffers:
+        return plain(marked("{0}: type differs (expected {1}, found {2})"));
+    case VerifyModeDiffers:
+        return plain(marked("{0}: mode differs (expected {1}, found {2})"));
+    case VerifyOwnerDiffers:
+        return plain(marked("{0}: owner differs (expected UID {1}, found {2})"));
+    case VerifyGroupDiffers:
+        return plain(marked("{0}: group differs (expected GID {1}, found {2})"));
+    case VerifySizeDiffers:
+        return plain(marked("{0}: size differs (expected {1} bytes, found {2})"));
+    case VerifyContentDiffers:
+        return plain(marked("{0}: contents differ"));
+    case VerifyCapabilitiesDiffer:
+        return plain(marked("{0}: capabilities differ (expected {1})"));
+    case VerifyLinkTargetDiffers:
+        return plain(marked("{0}: link target differs (expected {1}, found {2})"));
+    case VerifyBackupModified:
+        return plain(marked("{0}: modified (backup file)"));
+    case VerifyUserMoved:
+        return plain(marked("user {0} was UID {1} at installation and is now UID {2}"));
+    case VerifyGroupMoved:
+        return plain(marked("group {0} was GID {1} at installation and is now GID {2}"));
+    case VerifyUserMissing:
+        return plain(marked("user {0} no longer exists"));
+    case VerifyGroupMissing:
+        return plain(marked("group {0} no longer exists"));
+    case VerifyUnreadable:
+        return with_errno(marked("{0} could not be verified: {1}"), second);
+    case CacheEntryNotRemoved:
+        return with_errno(marked("cannot remove {0}: {1}"), second);
     }
     return plain(marked("unknown warning"));
 }

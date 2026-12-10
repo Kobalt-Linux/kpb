@@ -36,6 +36,26 @@ enum class WarningCode : std::uint8_t {
     DirectoryAttributesDiffer, ///< Existing directory left as it is (D110). Params: path.
     InstallScriptSkipped,      ///< No /usr/bin/bash in the root (D115). Params: package.
     InstallScriptFailed,       ///< A post_* function failed (D17). Params: package, function.
+
+    // verify module (D161-D169): what differs between the disk and the database
+    VerifyMissing,            ///< Params: path.
+    VerifyTypeDiffers,        ///< Params: path, expected type, type found.
+    VerifyModeDiffers,        ///< Params: path, expected mode, mode found (octal).
+    VerifyOwnerDiffers,       ///< Params: path, expected UID, UID found.
+    VerifyGroupDiffers,       ///< Params: path, expected GID, GID found.
+    VerifySizeDiffers,        ///< Params: path, expected size, size found.
+    VerifyContentDiffers,     ///< The SHA-256 differs. Params: path.
+    VerifyCapabilitiesDiffer, ///< Params: path, expected capabilities ("none" if none).
+    VerifyLinkTargetDiffers,  ///< Params: path, expected target, target found.
+    VerifyBackupModified,     ///< A backup file was edited (D163). Params: path.
+    VerifyUserMoved,          ///< D164. Params: user, UID at installation, UID now.
+    VerifyGroupMoved,         ///< D164. Params: group, GID at installation, GID now.
+    VerifyUserMissing,        ///< The owner no longer exists (D164). Params: user.
+    VerifyGroupMissing,       ///< Params: group.
+    VerifyUnreadable,         ///< Could not be checked (D165). Params: path, errno.
+
+    // fetch module: cache cleaning (D170-D176)
+    CacheEntryNotRemoved, ///< Params: path, errno.
 };
 
 } // namespace kpb::core

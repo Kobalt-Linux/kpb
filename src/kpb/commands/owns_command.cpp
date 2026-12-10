@@ -67,9 +67,9 @@ ExitStatus run_owns(const Invocation& invocation) {
                                 : found.error());
         }
         const db::PackageRecord& record = **found;
-        print_result(i18n::fill(
-            i18n::tr("{0} is owned by {1} {2}"),
-            {{path, owner, version_text(record.epoch, record.pkgver, record.pkgrel)}}));
+        print_result(
+            i18n::fill(i18n::tr("{0} is owned by {1} {2}"),
+                       {{path, owner, version_text(record.epoch, record.pkgver, record.pkgrel)}}));
     }
     return ExitStatus::Success;
 }

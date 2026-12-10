@@ -4,8 +4,6 @@
 #include <algorithm>
 #include <vector>
 
-
-
 namespace kpb::config {
 
 namespace {

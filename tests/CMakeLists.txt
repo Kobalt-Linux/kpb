@@ -34,6 +34,7 @@ add_executable(kpb_unit_tests
     unit/hooks/hook_matching_test.cpp
     unit/hooks/hook_parser_test.cpp
     unit/hooks/hook_runner_test.cpp
+    unit/fetch/cache_cleaning_test.cpp
     unit/fetch/curl_downloader_test.cpp
     unit/fetch/source_fetcher_test.cpp
     unit/db/database_directory_test.cpp
@@ -65,6 +66,7 @@ add_executable(kpb_unit_tests
     unit/transaction/package_inspection_test.cpp
     unit/transaction/package_order_test.cpp
     unit/transaction/staged_changes_test.cpp
+    unit/verify/verify_support_test.cpp
     unit/version/constraint_test.cpp
     unit/version/name_rules_test.cpp
     unit/version/pkgver_comparison_test.cpp
@@ -94,6 +96,7 @@ add_executable(kpb_integration_tests
     integration/transaction/install_transaction_test.cpp
     integration/transaction/mark_transaction_test.cpp
     integration/transaction/remove_transaction_test.cpp
+    integration/verify/package_verification_test.cpp
 )
 
 target_include_directories(kpb_integration_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")

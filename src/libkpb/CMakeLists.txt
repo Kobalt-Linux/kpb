@@ -18,6 +18,7 @@ endif()
 add_library(libkpb STATIC
     accounts/account_files.cpp
     accounts/account_files_lock.cpp
+    accounts/account_names.cpp
     accounts/account_setup.cpp
     accounts/system_id_ranges.cpp
     accounts/sysusers_application.cpp
@@ -62,6 +63,7 @@ add_library(libkpb STATIC
     db/sqlite_statement.cpp
     db/transaction_lock.cpp
     db/transaction_log.cpp
+    fetch/cache_cleaning.cpp
     fetch/curl_downloader.cpp
     fetch/file_checksum.cpp
     fetch/source_fetcher.cpp
@@ -134,6 +136,8 @@ add_library(libkpb STATIC
     transaction/staged_changes.cpp
     transaction/transaction_history.cpp
     transaction/transaction_session.cpp
+    verify/package_verification.cpp
+    verify/path_check.cpp
     version/constraint.cpp
     version/constraint_operator.cpp
     version/name_rules.cpp

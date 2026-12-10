@@ -50,6 +50,7 @@ Separar os dois permite testar a lógica sem a CLI e, no futuro, criar outros fr
 | `repo` | Índices de repositórios remotos *(fora do 1º marco)* | `fetch`, `package` |
 | `config` | Lê `/etc/kpb/kpb.conf` e `/etc/kpb/build.conf` | — |
 | `i18n` | Camada de tradução: toda mensagem ao usuário passa por aqui (D58, D59) | gettext (libc) |
+| `verify` | Confere pacotes instalados contra o disco e as contas (D169) | `db`, `accounts`, `package` |
 | `cli` | Comandos, saída e códigos de retorno | todos |
 
 Módulos de infraestrutura (D62), usados pelos módulos acima:
@@ -185,9 +186,9 @@ kpb query   [nome]         # lista ou detalha instalados; filtros --explicit, --
 kpb info    <arquivo>      # mostra os metadados de um .kpkg.tar.zst sem instalar
 kpb files   <nome>         # lista os arquivos de um pacote instalado
 kpb owns    <caminho>      # diz qual pacote é dono de um arquivo
-kpb verify  [nome]         # compara arquivos instalados com o banco
+kpb verify  [nome...]      # compara arquivos instalados com o banco
 kpb history                # lista as transações
-kpb clean                  # limpa o cache de pacotes e fontes
+kpb clean                  # limpa o cache de pacotes e fontes (--all: também as versões instaladas)
 kpb mark    <nome...>      # muda o motivo da instalação: --explicit ou --deps
 ```
 

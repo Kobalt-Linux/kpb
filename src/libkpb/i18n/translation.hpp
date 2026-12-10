@@ -13,7 +13,9 @@ inline constexpr std::string_view text_domain = "kpb";
 
 /// Marks a source message for xgettext without translating it, for tables that
 /// are translated later (xgettext keyword "marked").
-[[nodiscard]] constexpr const char* marked(const char* source) noexcept { return source; }
+[[nodiscard]] constexpr const char* marked(const char* source) noexcept {
+    return source;
+}
 
 /// Takes the locale from the environment and binds the "kpb" domain to the
 /// catalogs under `locale_directory` (<prefix>/share/locale). Called once by
