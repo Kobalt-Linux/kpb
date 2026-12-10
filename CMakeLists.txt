@@ -21,6 +21,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(KpbWarnings)
 
 add_subdirectory(src/libkpb)
+add_subdirectory(src/kpb)
+add_subdirectory(po)
 
 if(KPB_BUILD_TESTS)
     enable_testing()

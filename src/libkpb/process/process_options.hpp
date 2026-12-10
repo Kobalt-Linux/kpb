@@ -7,6 +7,8 @@
 #include <string>
 #include <string_view>
 
+#include "process/output_copy.hpp"
+
 namespace kpb::process {
 
 /// How run_process() starts a program.
@@ -22,11 +24,10 @@ struct ProcessOptions {
     /// Written to the program's standard input, which is then closed. Without
     /// it, standard input is inherited.
     std::optional<std::string_view> standard_input;
-    /// A build log (D132). If set, the program's standard output and error are
-    /// copied, as they arrive, to KPB's standard output and to this descriptor;
-    /// with run_process_for_output(), only standard error is. It cannot be
-    /// combined with `standard_input`.
-    std::optional<int> log_file;
+    /// If set, the program's standard output and error are copied, as they
+    /// arrive, to the log and the listener (D132); with run_process_for_output(),
+    /// only standard error is. It cannot be combined with `standard_input`.
+    std::optional<OutputCopy> output_copy;
 };
 
 } // namespace kpb::process

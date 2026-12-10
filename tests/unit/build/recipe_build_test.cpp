@@ -50,6 +50,9 @@ public:
                                             "KPB_TEST_LEAK=yes"};
     bool run_check = true;
     bool clean_on_failure = false;
+    /// What the build reported through its events (BuildEvents).
+    mutable std::vector<std::string> phases;
+    mutable std::string output;
 
     BuildTest() {
         std::filesystem::create_directories(recipe());
@@ -89,11 +92,15 @@ public:
                const std::filesystem::path& /*file*/) -> kpb::core::Expected<void> {
             return std::unexpected(kpb::core::Error(ErrorCode::SourceDownloadFailed, {url}));
         };
+        const kpb::build::BuildEvents events{
+            .phase_started = [this](std::string_view phase) { phases.emplace_back(phase); },
+            .output = [this](std::string_view data) { output += data; }};
         const std::filesystem::path recipe_directory = recipe();
         return kpb::build::build_recipe({.recipe_directory = recipe_directory,
                                          .settings = settings_,
                                          .caller_environment = environment,
                                          .download = no_download,
+                                         .events = events,
                                          .run_check = run_check,
                                          .keep_directory = false,
                                          .clean_on_failure = clean_on_failure});
@@ -153,6 +160,16 @@ TEST_CASE("the phases run in order, in their environment, with output in the log
     CHECK(log.contains("build with -O2 for x86_64"));
     CHECK(log.contains("check\n"));
     CHECK(log.contains("leak=none home="));
+}
+
+TEST_CASE("the frontend hears of each phase and gets the output (D132)", "[build]") {
+    BuildTest test;
+    test.write_recipe("echo 'printed while reading'", all_phases);
+    const auto outcome = test.build();
+    REQUIRE(outcome);
+    CHECK(test.phases == std::vector<std::string>{"prepare", "build", "check", "package"});
+    CHECK(test.output == read(outcome->log));
+    CHECK(test.output.contains("printed while reading"));
 }
 
 TEST_CASE("--nocheck and !check skip check()", "[build]") {

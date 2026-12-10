@@ -37,6 +37,10 @@ add_library(libkpb STATIC
     build/recipe_copy.cpp
     build/source_archive.cpp
     build/source_preparation.cpp
+    config/build_config.cpp
+    config/config_file.cpp
+    config/config_file_parser.cpp
+    config/general_config.cpp
     core/account_name.cpp
     core/error.cpp
     core/hex.cpp
@@ -70,6 +74,10 @@ add_library(libkpb STATIC
     hooks/hook_matching.cpp
     hooks/hook_parser.cpp
     hooks/hook_runner.cpp
+    i18n/error_messages.cpp
+    i18n/message_source.cpp
+    i18n/translation.cpp
+    i18n/warning_messages.cpp
     package/archive_reader.cpp
     package/archive_writer.cpp
     package/attribute_application.cpp
@@ -114,6 +122,7 @@ add_library(libkpb STATIC
     transaction/host_architecture.cpp
     transaction/install_script_runner.cpp
     transaction/install_transaction.cpp
+    transaction/mark_transaction.cpp
     transaction/owner_resolution.cpp
     transaction/package_inspection.cpp
     transaction/package_order.cpp

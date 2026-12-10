@@ -32,7 +32,7 @@ public:
                             .dump_program = program,
                             .environment = environment,
                             .machine = "x86_64",
-                            .log_file = std::nullopt});
+                            .output_copy = std::nullopt});
     }
 
 private:

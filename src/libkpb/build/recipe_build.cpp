@@ -63,6 +63,7 @@ core::Expected<BuiltPackage> run_steps(const BuildDirectory& directory, const Bu
                                   .settings = request.settings,
                                   .caller_environment = request.caller_environment,
                                   .download = request.download,
+                                  .events = request.events,
                                   .allow_check = request.run_check,
                                   .now = static_cast<std::int64_t>(std::time(nullptr))};
     if (!identity) {

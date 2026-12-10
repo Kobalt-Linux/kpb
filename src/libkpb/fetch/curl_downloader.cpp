@@ -88,8 +88,8 @@ core::Expected<void> download(const std::string& url, const std::filesystem::pat
     if (!handle) {
         return download_failed(url, "curl_easy_init");
     }
-    fs::FileDescriptor file(::open(destination.c_str(),
-                                   O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644));
+    fs::FileDescriptor file(
+        ::open(destination.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644));
     if (!file.is_open()) {
         return std::unexpected(core::Error(core::ErrorCode::FileOpenFailed,
                                            {destination.string(), std::to_string(errno)}));

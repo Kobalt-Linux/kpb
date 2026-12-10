@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "core/expected.hpp"
+#include "process/output_copy.hpp"
 #include "recipe/recipe.hpp"
 
 namespace kpb::recipe {
@@ -25,13 +26,13 @@ struct RecipeReadRequest {
     std::span<const std::string> environment;
     /// The machine the package is built for (D122).
     std::string_view machine;
-    /// The build log, which also gets what the KPBUILD prints (D132).
-    std::optional<int> log_file;
+    /// Where what the KPBUILD prints goes: the build log and the frontend (D132).
+    std::optional<process::OutputCopy> output_copy;
 };
 
 /// Sources the KPBUILD with bash through kpbuild-dump and validates what it
-/// declares (D119-D123). Whatever the KPBUILD prints goes to standard error, or
-/// to the terminal and the log when there is one.
+/// declares (D119-D123). Whatever the KPBUILD prints goes to `output_copy`, or
+/// to standard error without one.
 ///
 /// Fails with RecipeSourceFailed if bash cannot source it, with the process
 /// errors if bash cannot run at all, and with the errors of validate_recipe().

@@ -137,6 +137,7 @@ compartilhado. Isso funciona tanto para o `kpb-user` quanto para um usuário com
 |---|---|
 | `/etc/kpb/kpb.conf` | Configuração geral (repositórios, arquitetura, cache) |
 | `/etc/kpb/build.conf` | `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `MAKEFLAGS`, `BUILDDIR`, `PKGDEST`, `SRCDEST`, `PACKAGER`, nível do zstd, opções padrão de build |
+| `$XDG_CONFIG_HOME/kpb/build.conf` | `build.conf` do usuário comum, que sobrepõe o do sistema chave por chave (D150) |
 | `/etc/kpb/hooks/` | Hooks do administrador (substituem ou desativam os de `/usr/share`) |
 | `/usr/share/kpb/hooks/` | Hooks globais instalados por pacotes ([spec](spec/hooks.md)) |
 | `/var/lib/kpb/kpb.db` | Banco SQLite de pacotes instalados ([spec](spec/banco-local.md)) |

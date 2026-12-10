@@ -92,8 +92,9 @@ void TestHttpServer::serve() const {
 
 void TestHttpServer::answer(int connection) const {
     const auto route = routes_.find(path_of(read_request(connection)));
-    const TestResponse response =
-        route != routes_.end() ? route->second : TestResponse{.status = 404, .body = {}, .location = {}};
+    const TestResponse response = route != routes_.end()
+                                      ? route->second
+                                      : TestResponse{.status = 404, .body = {}, .location = {}};
     std::string head = "HTTP/1.0 " + std::to_string(response.status) + " Test\r\n";
     if (!response.location.empty()) {
         head += "Location: " + response.location + "\r\n";

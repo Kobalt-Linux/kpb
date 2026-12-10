@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "build/build_directory.hpp"
+#include "build/build_events.hpp"
 #include "build/build_settings.hpp"
 #include "core/expected.hpp"
 #include "core/warning.hpp"
@@ -22,6 +23,7 @@ struct BuildStepsRequest {
     /// The caller's environment: PATH, LANG/LC_* and SOURCE_DATE_EPOCH.
     std::span<const std::string> caller_environment;
     const fetch::Downloader& download;
+    const BuildEvents& events;
     bool allow_check = true; ///< False with --nocheck.
     std::int64_t now = 0;    ///< Start of the build, in seconds since the epoch.
 };

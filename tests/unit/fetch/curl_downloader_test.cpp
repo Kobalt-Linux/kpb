@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "fetch/curl_downloader.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -9,7 +11,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "core/hex.hpp"
-#include "fetch/curl_downloader.hpp"
 #include "fetch/source_fetcher.hpp"
 #include "temporary_directory.hpp"
 #include "test_http_server.hpp"
@@ -108,15 +109,17 @@ TEST_CASE("downloads reach the cache only with the right hash (D124)", "[fetch]"
                                                         .extract = true}};
     const kpb::fetch::Downloader download = curl_downloader();
 
-    const auto fetched = kpb::fetch::fetch_sources(
-        {.sources = good, .recipe_directory = recipe.path(), .source_cache = cache.path(),
-         .download = download});
+    const auto fetched = kpb::fetch::fetch_sources({.sources = good,
+                                                    .recipe_directory = recipe.path(),
+                                                    .source_cache = cache.path(),
+                                                    .download = download});
     REQUIRE(fetched);
     CHECK(read(cache.path() / hello_hash / "hello.tar.gz") == "hello\n");
 
-    const auto refused = kpb::fetch::fetch_sources(
-        {.sources = bad, .recipe_directory = recipe.path(), .source_cache = cache.path(),
-         .download = download});
+    const auto refused = kpb::fetch::fetch_sources({.sources = bad,
+                                                    .recipe_directory = recipe.path(),
+                                                    .source_cache = cache.path(),
+                                                    .download = download});
     REQUIRE_FALSE(refused);
     CHECK(refused.error().code() == ErrorCode::SourceHashMismatch);
     CHECK_FALSE(std::filesystem::exists(cache.path() / hello_hash / "t.tar.gz"));

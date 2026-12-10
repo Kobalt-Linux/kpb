@@ -17,6 +17,10 @@ add_executable(kpb_unit_tests
     unit/build/build_result_codec_test.cpp
     unit/build/recipe_build_test.cpp
     unit/build/source_preparation_test.cpp
+    unit/cli/cli_output_test.cpp
+    unit/cli/command_line_test.cpp
+    unit/cli/settings_loader_test.cpp
+    unit/config/config_test.cpp
     unit/core/account_name_test.cpp
     unit/core/hex_test.cpp
     unit/core/number_parsing_test.cpp
@@ -38,6 +42,7 @@ add_executable(kpb_unit_tests
     unit/db/schema_migration_test.cpp
     unit/db/transaction_lock_test.cpp
     unit/db/transaction_log_test.cpp
+    unit/i18n/messages_test.cpp
     unit/package/capability_xattr_test.cpp
     unit/package/elf_reader_test.cpp
     unit/package/field_rules_test.cpp
@@ -73,7 +78,7 @@ target_include_directories(kpb_unit_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/s
 target_compile_definitions(kpb_unit_tests PRIVATE KPB_SOURCE_LIBEXEC_DIR="${PROJECT_SOURCE_DIR}/libexec")
 
 target_link_libraries(kpb_unit_tests
-    PRIVATE libkpb kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)
+    PRIVATE libkpb kpb_cli kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)
 
 catch_discover_tests(kpb_unit_tests)
 
@@ -85,7 +90,9 @@ add_executable(kpb_integration_tests
     support/test_package.cpp
     support/test_root.cpp
     integration/build/recipe_build_test.cpp
+    integration/cli/cli_test.cpp
     integration/transaction/install_transaction_test.cpp
+    integration/transaction/mark_transaction_test.cpp
     integration/transaction/remove_transaction_test.cpp
 )
 
@@ -94,7 +101,7 @@ target_compile_definitions(kpb_integration_tests
     PRIVATE KPB_SOURCE_LIBEXEC_DIR="${PROJECT_SOURCE_DIR}/libexec")
 
 target_link_libraries(kpb_integration_tests
-    PRIVATE libkpb kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)
+    PRIVATE libkpb kpb_cli kpb_warnings LibArchive::LibArchive Catch2::Catch2WithMain)
 
 find_program(UNSHARE_PROGRAM unshare)
 if(UNSHARE_PROGRAM)

@@ -152,6 +152,12 @@ enum class ErrorCode : std::uint8_t {
     BuildUserMissing,         ///< The build user does not exist (D14). Params: user.
     BuildWorkerFailed,        ///< The unprivileged build process died or answered badly.
 
+    // config module (D148-D150)
+    ConfigInvalidLine,  ///< Not "KEY = value". Params: file, line number.
+    ConfigUnknownKey,   ///< Params: file, line number, key.
+    ConfigDuplicateKey, ///< Params: file, line number, key.
+    ConfigInvalidValue, ///< Params: file, key, value.
+
     // process module: privileges (docs/arquitetura.md, 2.2)
     PrivilegeDropFailed, ///< Params: errno.
 };

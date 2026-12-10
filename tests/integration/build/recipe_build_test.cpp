@@ -72,11 +72,13 @@ public:
                const std::filesystem::path& /*file*/) -> kpb::core::Expected<void> {
             return std::unexpected(kpb::core::Error(ErrorCode::SourceDownloadFailed, {url}));
         };
+        const kpb::build::BuildEvents events{};
         const std::filesystem::path recipe_directory = recipe();
         return kpb::build::build_recipe({.recipe_directory = recipe_directory,
                                          .settings = settings_,
                                          .caller_environment = environment,
                                          .download = no_download,
+                                         .events = events,
                                          .run_check = true,
                                          .keep_directory = false,
                                          .clean_on_failure = true});

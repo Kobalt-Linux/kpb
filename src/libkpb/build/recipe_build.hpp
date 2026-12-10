@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "build/build_events.hpp"
 #include "build/build_settings.hpp"
 #include "core/error.hpp"
 #include "core/warning.hpp"
@@ -22,6 +23,7 @@ struct BuildRequest {
     /// The caller's environment: PATH, LANG/LC_* and SOURCE_DATE_EPOCH.
     std::span<const std::string> caller_environment;
     const fetch::Downloader& download;
+    const BuildEvents& events;
     bool run_check = true;         ///< False with --nocheck.
     bool keep_directory = false;   ///< --keep: keep the <builddir> after success.
     bool clean_on_failure = false; ///< --clean: remove it even after a failure.

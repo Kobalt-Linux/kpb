@@ -23,7 +23,7 @@ core::Expected<void> run_phase(std::string_view phase, const PhaseContext& conte
                                           .working_directory = context.recipe_directory,
                                           .environment = context.environment,
                                           .standard_input = std::nullopt,
-                                          .log_file = context.log_file};
+                                          .output_copy = context.output};
     auto ran = process::run_process(options);
     if (!ran && ran.error().code() == core::ErrorCode::ProcessFailed) {
         return std::unexpected(

@@ -47,6 +47,16 @@ ReadResult read_chunk(int descriptor, std::span<char> buffer, std::string_view& 
     }
 }
 
+void copy_out(const OutputCopy* copy, std::string_view data) {
+    if (copy == nullptr) {
+        return;
+    }
+    copy_to(copy->log_file, data);
+    if (copy->listener) {
+        copy->listener(data);
+    }
+}
+
 } // namespace
 
 std::optional<std::string> pump_output(const OutputStreams& streams) {
@@ -78,8 +88,7 @@ std::optional<std::string> pump_output(const OutputStreams& streams) {
             } else if (index == 0) {
                 collected.append(data);
             } else {
-                copy_to(STDOUT_FILENO, data);
-                copy_to(streams.log_file, data);
+                copy_out(streams.copy, data);
             }
         }
     }

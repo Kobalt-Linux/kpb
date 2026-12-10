@@ -105,18 +105,21 @@ TEST_CASE("collecting output still reports a failing program", "[process]") {
     CHECK(output.error().code() == ErrorCode::ProcessFailed);
 }
 
-TEST_CASE("output and errors are copied to the log as they arrive (D132)", "[process]") {
+TEST_CASE("output and errors go to the log and the listener as they arrive (D132)", "[process]") {
     const kpb::tests::TemporaryDirectory directory;
     const std::filesystem::path log = directory.path() / "build.log";
     std::FILE* file = std::fopen(log.c_str(), "w");
     REQUIRE(file != nullptr);
 
     const std::array<std::string, 3> command = {"/bin/sh", "-c", "echo out; echo err >&2"};
+    std::string heard;
     ProcessOptions options = shell(command);
-    options.log_file = ::fileno(file);
+    options.output_copy = kpb::process::OutputCopy{
+        .log_file = ::fileno(file), .listener = [&](std::string_view data) { heard += data; }};
     CHECK(run_process(options));
     std::fclose(file);
     CHECK(read(log) == "out\nerr\n");
+    CHECK(heard == "out\nerr\n");
 }
 
 TEST_CASE("with collected output, only errors go to the log", "[process]") {
@@ -128,7 +131,7 @@ TEST_CASE("with collected output, only errors go to the log", "[process]") {
     const std::array<std::string, 3> command = {"/bin/sh", "-c",
                                                 "echo data; echo err >&2; echo more"};
     ProcessOptions options = shell(command);
-    options.log_file = ::fileno(file);
+    options.output_copy = kpb::process::OutputCopy{.log_file = ::fileno(file), .listener = {}};
     const auto output = kpb::process::run_process_for_output(options);
     std::fclose(file);
     REQUIRE(output);

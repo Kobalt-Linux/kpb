@@ -33,7 +33,7 @@ constexpr std::string_view any_architecture = "any";
 struct StepContext {
     const BuildStepsRequest& request;
     std::vector<std::string> phase_environment;
-    int log_file;
+    process::OutputCopy output; ///< build.log and the frontend (D132).
 };
 
 core::Expected<fs::FileDescriptor> open_log(const BuildDirectory& directory) {
@@ -99,7 +99,7 @@ core::Expected<void> run_phases(const recipe::Recipe& recipe, const StepContext&
     const PhaseContext phases{.run_program = run_program,
                               .recipe_directory = recipe_directory,
                               .environment = context.phase_environment,
-                              .log_file = context.log_file};
+                              .output = context.output};
     const std::array<std::pair<std::string_view, bool>, 4> order = {{
         {"prepare", recipe.functions.prepare},
         {"build", recipe.functions.build},
@@ -109,6 +109,9 @@ core::Expected<void> run_phases(const recipe::Recipe& recipe, const StepContext&
     for (const auto& [phase, runs] : order) {
         if (!runs) {
             continue;
+        }
+        if (context.request.events.phase_started) {
+            context.request.events.phase_started(phase);
         }
         if (auto ran = run_phase(phase, phases); !ran) {
             return ran;
@@ -214,7 +217,9 @@ core::Expected<BuiltPackage> run_build_steps(const BuildStepsRequest& request) {
                                    .source_date_epoch =
                                        source_date_epoch(request.caller_environment, request.now)};
     const StepContext context{
-        .request = request, .phase_environment = phase_environment(inputs), .log_file = log->get()};
+        .request = request,
+        .phase_environment = phase_environment(inputs),
+        .output = {.log_file = log->get(), .listener = request.events.output}};
 
     const std::vector<std::string> environment = recipe_environment(inputs);
     const std::filesystem::path recipe_directory = request.directory.recipe();
@@ -223,7 +228,7 @@ core::Expected<BuiltPackage> run_build_steps(const BuildStepsRequest& request) {
                                        .dump_program = dump_program,
                                        .environment = environment,
                                        .machine = request.settings.machine,
-                                       .log_file = log->get()});
+                                       .output_copy = context.output});
     if (!recipe) {
         return std::unexpected(recipe.error());
     }

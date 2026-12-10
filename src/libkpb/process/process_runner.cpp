@@ -156,7 +156,7 @@ core::Expected<std::string> drain(const std::optional<Pipe>& collected,
     }
     const auto text = pump_output({.collected = collected ? collected->read_end.get() : -1,
                                    .logged = logged ? logged->read_end.get() : -1,
-                                   .log_file = options.log_file.value_or(-1)});
+                                   .copy = options.output_copy ? &*options.output_copy : nullptr});
     if (!text) {
         return failure(core::ErrorCode::ProcessFailed, program, errno);
     }
@@ -189,7 +189,7 @@ void finish_parent_setup(Pipe& errors, StreamPipes& streams, const ProcessOption
 
 /// Runs the program; with `output`, its standard output is collected there.
 core::Expected<void> run(const ProcessOptions& options, std::string* output) {
-    const bool drained = output != nullptr || options.log_file.has_value();
+    const bool drained = output != nullptr || options.output_copy.has_value();
     // Feeding input while draining output could block both sides.
     if (options.arguments.empty() || (drained && options.standard_input)) {
         return failure(core::ErrorCode::ProcessStartFailed, {}, EINVAL);
@@ -201,10 +201,10 @@ core::Expected<void> run(const ProcessOptions& options, std::string* output) {
     StreamPipes streams{
         .input = options.standard_input ? make_pipe() : std::nullopt,
         .collected = output != nullptr ? make_pipe() : std::nullopt,
-        .logged = options.log_file ? make_pipe() : std::nullopt,
+        .logged = options.output_copy ? make_pipe() : std::nullopt,
     };
     if (!errors || (options.standard_input && !streams.input) ||
-        (output != nullptr && !streams.collected) || (options.log_file && !streams.logged)) {
+        (output != nullptr && !streams.collected) || (options.output_copy && !streams.logged)) {
         return failure(core::ErrorCode::ProcessStartFailed, program, errno);
     }
 
