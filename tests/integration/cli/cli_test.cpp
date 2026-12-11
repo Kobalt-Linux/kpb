@@ -88,3 +88,18 @@ TEST_CASE("kpb exit statuses (D154)", "[integration]") {
     CHECK(kpb_on(root, {"frobnicate"}).status == 2);
     CHECK(kpb_on(root, {"info", file}).output.contains("needy"));
 }
+
+TEST_CASE("an error after the confirmation exits with 1, never 4 (D154, D201)", "[integration]") {
+    const TestRoot root;
+    root.provide_bash();
+    TestPackage package;
+    package.name = "late";
+    package.payload = parents_of("opt/late/tool");
+    package.payload.push_back(file_entry("opt/late/tool", "tool"));
+    // The plan saw no /opt; by the extraction, a file stands where a directory goes.
+    package.install_script = "pre_install() { echo x > /opt; }\n";
+    const std::string file = root.package(package).string();
+
+    CHECK(kpb_on(root, {"install", file}).status == 1);
+    CHECK(kpb_on(root, {"history"}).output.contains("install  failed"));
+}

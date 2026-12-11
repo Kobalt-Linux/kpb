@@ -208,6 +208,9 @@ MessageSource error_message(core::ErrorCode code) noexcept {
         return plain(marked("/{0} is in both {1} and {2}"));
     case FileTypeMismatch:
         return plain(marked("/{0} on disk is not of the type {1} installs"));
+    case PathChangedDuringTransaction:
+        return plain(marked("/{0} was moved or replaced during the transaction; nothing was "
+                            "installed"));
     case SymlinkOnPath:
         return plain(marked("a directory on the way to /{0} is a symbolic link, "
                             "which the KPB never writes or removes through"));

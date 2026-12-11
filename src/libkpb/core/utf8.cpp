@@ -50,23 +50,48 @@ bool second_byte_is_allowed(std::string_view sequence) noexcept {
 
 } // namespace
 
+std::size_t leading_sequence_length(std::string_view text) noexcept {
+    if (text.empty()) {
+        return 0;
+    }
+    const std::size_t length = sequence_length(static_cast<std::uint8_t>(text[0]));
+    if (length == 0 || length > text.size()) {
+        return 0;
+    }
+    for (std::size_t offset = 1; offset < length; ++offset) {
+        if (!is_continuation_byte(static_cast<std::uint8_t>(text[offset]))) {
+            return 0;
+        }
+    }
+    if (length > 1 && !second_byte_is_allowed(text)) {
+        return 0;
+    }
+    return length;
+}
+
+bool is_truncated_sequence(std::string_view text) noexcept {
+    if (text.empty()) {
+        return false;
+    }
+    const std::size_t length = sequence_length(static_cast<std::uint8_t>(text[0]));
+    if (length < 2 || text.size() >= length) {
+        return false;
+    }
+    for (std::size_t offset = 1; offset < text.size(); ++offset) {
+        if (!is_continuation_byte(static_cast<std::uint8_t>(text[offset]))) {
+            return false;
+        }
+    }
+    return text.size() < 2 || second_byte_is_allowed(text);
+}
+
 bool is_valid_utf8(std::string_view text) noexcept {
-    std::size_t position = 0;
-    while (position < text.size()) {
-        const auto lead = static_cast<std::uint8_t>(text[position]);
-        const std::size_t length = sequence_length(lead);
-        if (length == 0 || position + length > text.size()) {
+    while (!text.empty()) {
+        const std::size_t length = leading_sequence_length(text);
+        if (length == 0) {
             return false;
         }
-        for (std::size_t offset = 1; offset < length; ++offset) {
-            if (!is_continuation_byte(static_cast<std::uint8_t>(text[position + offset]))) {
-                return false;
-            }
-        }
-        if (length > 1 && !second_byte_is_allowed(text.substr(position, length))) {
-            return false;
-        }
-        position += length;
+        text.remove_prefix(length);
     }
     return true;
 }

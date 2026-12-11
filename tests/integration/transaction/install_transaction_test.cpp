@@ -10,6 +10,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <sys/stat.h>
+#include <sys/xattr.h>
 
 #include "db/database.hpp"
 #include "db/database_paths.hpp"
@@ -547,4 +548,26 @@ TEST_CASE("what a failed transaction left as .kpb-tmp is replaced (D192)", "[int
     root.install({root.package(package_with("tool", {"usr/bin/tool"}))});
     CHECK(root.exists("usr/bin/tool"));
     CHECK_FALSE(root.exists("usr/bin/tool.kpb-tmp"));
+}
+
+TEST_CASE("setuid and setgid reach the installed file (D200)", "[integration]") {
+    const TestRoot root;
+    TestPackage package = package_with("tool", {"usr/bin/tool"});
+    package.payload.push_back(file_entry("usr/bin/rootsh", "#!/bin/sh\n", 06755));
+    root.install({root.package(package)});
+    struct stat status{};
+    REQUIRE(::stat((root.path() / "usr/bin/rootsh").c_str(), &status) == 0);
+    CHECK((status.st_mode & 07777U) == 06755U);
+    CHECK_FALSE(root.exists("usr/bin/rootsh.kpb-tmp"));
+}
+
+TEST_CASE("capabilities reach the installed file (D200)", "[integration]") {
+    const TestRoot root;
+    TestPackage package = package_with("ping", {"usr/bin/tool"});
+    TestEntry ping = file_entry("usr/bin/ping", "ping", 0755);
+    ping.caps = "cap_net_raw=ep";
+    package.payload.push_back(ping);
+    root.install({root.package(package)});
+    const std::string installed = (root.path() / "usr/bin/ping").string();
+    CHECK(::getxattr(installed.c_str(), "security.capability", nullptr, 0) > 0);
 }

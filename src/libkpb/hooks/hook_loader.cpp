@@ -41,23 +41,6 @@ bool is_trusted(const fs::FileDescriptor& descriptor, uid_t owner) {
     return ::fstat(descriptor.get(), &status) == 0 && is_trusted(status, owner);
 }
 
-/// The root and every directory down to `relative` must be trusted, or one of
-/// them could be changed under the hooks (D183).
-bool is_trusted_chain(const fs::RootDirectory& root, std::string_view relative, uid_t owner) {
-    std::size_t end = 0;
-    while (true) {
-        const std::string_view level = relative.substr(0, end);
-        auto opened = root.open_below(level, O_RDONLY | O_DIRECTORY, fs::Resolution::InRoot);
-        if (!opened || !is_trusted(*opened, owner)) {
-            return false;
-        }
-        if (end == std::string_view::npos) {
-            return true;
-        }
-        end = relative.find('/', end + 1);
-    }
-}
-
 /// One of the two hook directories, held open.
 struct HookDirectory {
     fs::FileDescriptor descriptor;
@@ -71,18 +54,44 @@ struct HookFile {
 };
 
 /// Opens a hook directory if it exists and is trusted, with a warning if not.
+///
+/// The walk starts at the root and opens each level from the descriptor of the
+/// one above, without following symlinks; every level is checked on the
+/// descriptor that leads to the next. So the directory read is exactly the
+/// one whose chain was checked (D183, D203).
 std::optional<HookDirectory> open_hook_directory(const fs::RootDirectory& root,
                                                  std::string_view relative, uid_t owner,
                                                  std::vector<core::Warning>& warnings) {
-    auto opened = root.open_below(relative, O_RDONLY | O_DIRECTORY, fs::Resolution::InRoot);
+    auto opened = root.open_below("", O_RDONLY | O_DIRECTORY, fs::Resolution::InRoot);
     if (!opened) {
         return std::nullopt;
     }
-    if (!is_trusted_chain(root, relative, owner)) {
-        warnings.push_back(untrusted(root.shown(relative)));
-        return std::nullopt;
+    fs::FileDescriptor current = std::move(*opened);
+    std::string_view rest = relative;
+    while (true) {
+        if (!is_trusted(current, owner)) {
+            warnings.push_back(untrusted(root.shown(relative)));
+            return std::nullopt;
+        }
+        if (rest.empty()) {
+            return HookDirectory{.descriptor = std::move(current),
+                                 .relative = std::string(relative)};
+        }
+        const std::size_t slash = rest.find('/');
+        const std::string level(rest.substr(0, slash));
+        rest = slash == std::string_view::npos ? std::string_view{} : rest.substr(slash + 1);
+        fs::FileDescriptor next(::openat(current.get(), level.c_str(),
+                                         O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+        if (!next.is_open()) {
+            if (errno == ENOENT) {
+                return std::nullopt; // no hooks there
+            }
+            // A symlink (ELOOP), or something that is not a directory.
+            warnings.push_back(untrusted(root.shown(relative)));
+            return std::nullopt;
+        }
+        current = std::move(next);
     }
-    return HookDirectory{.descriptor = std::move(*opened), .relative = std::string(relative)};
 }
 
 /// The *.hook entries of a directory, by file name.

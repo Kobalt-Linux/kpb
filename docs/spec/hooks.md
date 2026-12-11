@@ -27,7 +27,9 @@ para lógica que é exclusiva daquele pacote.
   dois diretórios e para todos os diretórios acima deles, até a raiz (D183). Um hook
   roda como root, então um arquivo gravável por outros seria uma escalada de
   privilégio. O arquivo é aberto sem seguir symlink, e a checagem vale para o arquivo
-  aberto, que é o mesmo que é lido.
+  aberto, que é o mesmo que é lido. Os diretórios são abertos da raiz para baixo, cada
+  um a partir do anterior e sem seguir symlinks: um diretório de hooks alcançado por um
+  symlink não é confiável (D203).
 
 ## Formato
 

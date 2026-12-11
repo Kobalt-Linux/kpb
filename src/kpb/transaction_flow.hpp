@@ -35,7 +35,8 @@ struct PlanView {
 [[nodiscard]] std::optional<ExitStatus> review_plan(const PlanView& plan,
                                                     const ConfirmationRequest& confirmation);
 
-/// Reports how an executed transaction ended. `already_shown` warnings were
+/// Reports how an executed transaction ended. An error is always exit status 1,
+/// even one that the plan would refuse with 4 (D201). `already_shown` warnings were
 /// shown with the plan, and the result repeats them.
 [[nodiscard]] ExitStatus report_result(const core::Expected<transaction::TransactionResult>& result,
                                        std::size_t already_shown);

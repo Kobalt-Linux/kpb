@@ -29,3 +29,18 @@ TEST_CASE("error parameters are escaped, line breaks included", "[cli]") {
         kpb::core::Error(kpb::core::ErrorCode::PackageForbiddenEntry, {"usr/\x1b[31mx\ny"}));
     CHECK(error.params().front() == "usr/\\x1b[31mx\\x0ay");
 }
+
+TEST_CASE("bytes that are not UTF-8 are escaped, lone C1 bytes included (D202)", "[cli]") {
+    // A lone 0x9B is CSI for a terminal in an 8-bit locale.
+    CHECK(escape_controls("a\x9b"
+                          "31mb",
+                          LineBreaks::Escaped) == "a\\x9b31mb");
+    CHECK(escape_controls("caf\xe9", LineBreaks::Escaped) == "caf\\xe9");
+    // Valid characters whose bytes fall in 0x80-0x9F stay as they are.
+    CHECK(escape_controls("€ 100", LineBreaks::Escaped) == "€ 100");
+}
+
+TEST_CASE("carriage returns stay only in build output (D202)", "[cli]") {
+    CHECK(escape_controls("50%\r100%\n", LineBreaks::KeptWithReturns) == "50%\r100%\n");
+    CHECK(escape_controls("50%\r100%\n", LineBreaks::Kept) == "50%\\x0d100%\n");
+}

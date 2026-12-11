@@ -39,6 +39,8 @@ if [[ -t 0 && -t 1 ]]; then
     terminal=(--interactive --tty)
 fi
 
-exec "$engine" run --rm "${terminal[@]}" \
+# CAP_SYS_ADMIN lets builds as root create their PID namespace, as on a real
+# system (D184). It stays inside the container's user namespace.
+exec "$engine" run --rm "${terminal[@]}" --cap-add=SYS_ADMIN \
     --volume "$repository:/src:Z" --workdir /src \
     "$image" container/inside.sh "$@"

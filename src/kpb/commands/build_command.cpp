@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -10,6 +11,7 @@
 
 #include "build/recipe_build.hpp"
 #include "commands/install_command.hpp"
+#include "escaped_output.hpp"
 #include "fetch/curl_downloader.hpp"
 #include "i18n/translation.hpp"
 #include "install_paths.hpp"
@@ -40,15 +42,18 @@ std::filesystem::path recipe_directory(const Invocation& invocation) {
 }
 
 /// The frontend side of the build events (D156): phase names on standard
-/// error, the output of bash on standard output. As root these run in the
-/// build's child process, so the output is flushed as it comes.
+/// error, the output of bash on standard output, escaped (D202). As root these
+/// run in the build's child process, so the output is flushed as it comes.
 build::BuildEvents terminal_events() {
+    // Shared by both callbacks: what a phase left cut is written before the next.
+    auto output = std::make_shared<EscapedOutput>(std::cout);
     return {
         .phase_started =
-            [](std::string_view phase) {
+            [output](std::string_view phase) {
+                output->flush();
                 print_message(i18n::fill(i18n::tr("==> {0}()"), {{std::string(phase)}}));
             },
-        .output = [](std::string_view data) { std::cout << data << std::flush; },
+        .output = [output](std::string_view data) { output->write(data); },
     };
 }
 

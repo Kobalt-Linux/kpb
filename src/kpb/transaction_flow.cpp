@@ -87,8 +87,10 @@ std::optional<ExitStatus> review_plan(const PlanView& plan,
 ExitStatus report_result(const core::Expected<transaction::TransactionResult>& result,
                          std::size_t already_shown) {
     if (!result) {
+        // Confirmed and started: 4 would say the plan was refused and nothing
+        // ran (D154), so whatever stops the execution is 1 (D201).
         print_error(result.error());
-        return exit_status_for(result.error());
+        return ExitStatus::Failure;
     }
     const std::span<const core::Warning> warnings = result->warnings;
     print_warnings(warnings.subspan(std::min(already_shown, warnings.size())));

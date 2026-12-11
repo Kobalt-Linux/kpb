@@ -47,8 +47,8 @@ ExitStatus run_verify(const Invocation& invocation) {
         i18n::fill(i18n::tr_plural("{0} difference", "{0} differences", divergences),
                    {{std::to_string(divergences)}});
     // TRANSLATORS: {0} is "N packages", {1} "N paths" and {2} "N differences".
-    print_message(
-        i18n::fill(i18n::tr("{0} and {1} checked, {2}"), {{packages, paths, differences}}));
+    const std::string summary = i18n::tr("{0} and {1} checked, {2}");
+    print_message(i18n::fill(summary, {{packages, paths, differences}}));
     return divergences == 0 ? ExitStatus::Success : ExitStatus::Failure;
 }
 

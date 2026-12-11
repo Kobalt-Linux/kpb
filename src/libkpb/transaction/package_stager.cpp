@@ -7,7 +7,6 @@
 
 #include <fcntl.h>
 #include <sys/stat.h>
-#include <sys/xattr.h>
 #include <unistd.h>
 
 #include "package/capability_xattr.hpp"
@@ -22,19 +21,6 @@ constexpr mode_t permission_bits = 07777;
 std::unexpected<core::Error> failure(core::ErrorCode code, const std::filesystem::path& path,
                                      int error_number = errno) {
     return std::unexpected(core::Error(code, {path.string(), std::to_string(error_number)}));
-}
-
-core::Expected<void> set_capabilities(int descriptor, const std::filesystem::path& path,
-                                      const std::string& text) {
-    auto value = package::capability_xattr_from_text(text);
-    if (!value) {
-        return std::unexpected(value.error());
-    }
-    const std::string name(package::capability_xattr_name);
-    if (::fsetxattr(descriptor, name.c_str(), value->data(), value->size(), 0) != 0) {
-        return failure(core::ErrorCode::FileAttributesFailed, path);
-    }
-    return {};
 }
 
 } // namespace
@@ -97,7 +83,7 @@ core::Expected<void> PackageStager::add_symlink(const package::ManifestEntry& en
     const std::filesystem::path shown = context_.root.shown(temporary_name_of(entry.path));
     // A leftover from an interrupted run must not be reused.
     ::unlinkat(directory, temporary.c_str(), 0);
-    changes_.add_staged_file(entry.path);
+    changes_.add_staged_file(entry.path, *parent);
     if (::symlinkat(entry.link_target.value_or("").c_str(), directory, temporary.c_str()) != 0) {
         return failure(core::ErrorCode::FileWriteFailed, shown);
     }
@@ -126,7 +112,8 @@ core::Expected<void> PackageStager::begin_file(const package::ManifestEntry& ent
     const std::string temporary = temporary_name_of(parent->name);
     current_temporary_ = temporary_name_of(final_path);
     ::unlinkat(parent->directory.get(), temporary.c_str(), 0);
-    changes_.add_staged_file(final_path);
+    changes_.add_staged_file(final_path, *parent);
+    current_final_ = final_path;
 
     const int descriptor =
         ::openat(parent->directory.get(), temporary.c_str(),
@@ -166,14 +153,30 @@ core::Expected<void> PackageStager::end_file(const package::ManifestEntry& entry
     if (!owner) {
         return std::unexpected(owner.error());
     }
-    // Order matters: chown clears setuid, setgid and capabilities.
+    // Setuid, setgid and capabilities wait for the second phase, so a staged
+    // file that is never renamed does not carry them (D200).
+    const mode_t privilege_bits = S_ISUID | S_ISGID;
     if (::fchown(file.get(), owner->uid, owner->gid) != 0 ||
-        ::fchmod(file.get(), entry.mode) != 0) {
+        ::fchmod(file.get(), entry.mode & ~privilege_bits) != 0) {
         return failure(core::ErrorCode::FileAttributesFailed, shown);
     }
-    if (entry.caps) {
-        return set_capabilities(file.get(), shown, *entry.caps);
+    if ((entry.mode & privilege_bits) == 0 && !entry.caps) {
+        return {};
     }
+    DeferredPrivileges privileges{.mode = entry.mode, .capabilities = {}, .inode = 0};
+    if (entry.caps) {
+        auto value = package::capability_xattr_from_text(*entry.caps);
+        if (!value) {
+            return std::unexpected(value.error());
+        }
+        privileges.capabilities.assign(value->begin(), value->end());
+    }
+    struct stat status{};
+    if (::fstat(file.get(), &status) != 0) {
+        return failure(core::ErrorCode::FileAttributesFailed, shown);
+    }
+    privileges.inode = status.st_ino;
+    changes_.defer_privileges(current_final_, std::move(privileges));
     return {};
 }
 

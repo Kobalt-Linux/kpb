@@ -119,6 +119,10 @@ msgid "/{0} was modified; the new version was saved as /{0}.kpbnew"
 msgstr "/{0} foi modificado; a nova versão foi salva como /{0}.kpbnew"
 
 #, c++-format
+msgid "/{0} was moved or replaced during the transaction; nothing was installed"
+msgstr "/{0} foi movido ou substituído durante a transação; nada foi instalado"
+
+#, c++-format
 msgid "==> {0}"
 msgstr "==> {0}"
 

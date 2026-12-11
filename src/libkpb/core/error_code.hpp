@@ -122,12 +122,13 @@ enum class ErrorCode : std::uint8_t {
     UnknownGroup,       ///< D15. Params: package, group.
 
     // transaction module: execution
-    InstallScriptFailed,  ///< A pre_* function failed (D17). Params: package, function.
-    SymlinkOnPath,        ///< A directory on the way is a symlink (D110, D181). Params: path.
-    FileRenameFailed,     ///< Params: path, errno.
-    FileRemoveFailed,     ///< Params: path, errno.
-    FileAttributesFailed, ///< chown, chmod or capabilities. Params: path, errno.
-    SyncFailed,           ///< syncfs (D112). Params: root, errno.
+    InstallScriptFailed, ///< A pre_* function failed (D17). Params: package, function.
+    SymlinkOnPath,       ///< A directory on the way is a symlink (D110, D181). Params: path.
+    PathChangedDuringTransaction, ///< Moved or replaced after the extraction (D200). Params: path.
+    FileRenameFailed,             ///< Params: path, errno.
+    FileRemoveFailed,             ///< Params: path, errno.
+    FileAttributesFailed,         ///< chown, chmod or capabilities. Params: path, errno.
+    SyncFailed,                   ///< syncfs (D112). Params: root, errno.
 
     // recipe module (docs/spec/kpbuild.md, D119-D122)
     RecipeSourceFailed,           ///< bash could not source the KPBUILD. Params: KPBUILD file.

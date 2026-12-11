@@ -229,7 +229,7 @@ Opções do `kpb build`:
 | 1 | Erro |
 | 2 | Uso incorreto |
 | 3 | Lock ocupado |
-| 4 | Transação abortada por verificação (dependência, quebra, conflito, dono) |
+| 4 | Transação abortada por verificação (dependência, quebra, conflito, dono), antes da confirmação; um erro depois dela sai com 1 (D201) |
 
 ## 5. Transação
 
@@ -266,9 +266,11 @@ Opções do `kpb build`:
 8. Executa os hooks globais `PreTransaction` ([spec](spec/hooks.md)) e, em seguida, o
    `pre_*` do `.INSTALL` de cada pacote. Os pacotes seguem a ordem de dependência (D116), o
    `.INSTALL` roda como na D115, e reinstalação e downgrade usam as funções `*_upgrade` (D114).
-9. Extrai cada arquivo como `caminho.kpb-tmp` e aplica dono, modo e capabilities. Só
+9. Extrai cada arquivo como `caminho.kpb-tmp` e aplica dono e modo. Só
    depois de todos os pacotes da transação conferirem, faz os `rename()` para o nome
-   final (D111). Quando um arquivo novo substitui um
+   final (D111). Antes do primeiro `rename()`, confere que cada diretório ainda é o mesmo
+   da extração; se algum mudou, nada é renomeado e a transação falha. Setuid, setgid e
+   capabilities só são aplicados depois dessa conferência (D200). Quando um arquivo novo substitui um
    existente, ele não fica pela metade. O SHA-256 de cada arquivo é conferido contra o `.FILES` durante a extração (D52). Numa atualização, arquivos da versão antiga
    que não existem na nova são apagados.
 10. Trata os arquivos de `backup` ([spec](spec/pacote.md#arquivos-de-backup)).

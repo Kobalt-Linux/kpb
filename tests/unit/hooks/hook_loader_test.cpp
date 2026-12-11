@@ -162,3 +162,19 @@ TEST_CASE("a parent writable by others makes a hook directory untrusted (D183)",
     REQUIRE(loaded.warnings.size() == 1);
     CHECK(loaded.warnings[0].code() == WarningCode::HookUntrusted);
 }
+
+TEST_CASE("a hook directory reached through a symlink is untrusted (D203)", "[hooks]") {
+    const HookRoot root;
+    HookRoot::write(root.system / "20-b.hook", hook_text("/bin/b"));
+    // etc/kpb points at a directory that looks trusted, but is not the checked chain.
+    const std::filesystem::path other = root.directory.path() / "other";
+    std::filesystem::create_directories(other / "hooks");
+    HookRoot::write(other / "hooks" / "10-a.hook", hook_text("/bin/a"));
+    std::filesystem::remove_all(root.directory.path() / "etc" / "kpb");
+    std::filesystem::create_directory_symlink("../other", root.directory.path() / "etc" / "kpb");
+
+    const auto loaded = load_hooks(root.options()).value();
+    CHECK(names_of(loaded) == std::vector<std::string>{"20-b.hook"});
+    REQUIRE(loaded.warnings.size() == 1);
+    CHECK(loaded.warnings[0].code() == WarningCode::HookUntrusted);
+}

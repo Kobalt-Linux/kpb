@@ -55,7 +55,8 @@ TestEntry base_entry(std::string path, TestEntry::Kind kind, std::uint32_t mode)
                      .owner = "root",
                      .group = "root",
                      .content = {},
-                     .link_target = {}};
+                     .link_target = {},
+                     .caps = std::nullopt};
 }
 
 } // namespace
@@ -134,6 +135,7 @@ std::string manifest_for(std::span<const TestEntry> payload) {
             entry.type = package::EntryType::File;
             entry.size = test_entry.content.size();
             entry.sha256 = crypto::sha256_of(bytes_of(test_entry.content)).value();
+            entry.caps = test_entry.caps;
             break;
         }
         manifest.push_back(std::move(entry));

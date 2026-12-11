@@ -27,8 +27,9 @@ struct StagingContext {
 };
 
 /// The first phase of the extraction (D111): receives a package's payload and
-/// writes every file and symlink as "<path>.kpb-tmp", with owner, mode and
-/// capabilities already applied, recording everything in StagedChanges.
+/// writes every file and symlink as "<path>.kpb-tmp", with owner and mode
+/// already applied, recording everything in StagedChanges. Setuid, setgid and
+/// capabilities are left to StagedChanges::commit() (D200).
 ///
 /// Missing directories are created at once with their owner and mode. Existing
 /// ones are left as they are, with a warning if they differ (D110). A backup
@@ -62,6 +63,7 @@ private:
     StagedChanges& changes_;
     fs::FileDescriptor current_file_;
     std::string current_temporary_; ///< Relative to the root, for messages.
+    std::string current_final_;     ///< Where the current file goes in the second phase.
     std::vector<core::Warning> warnings_;
 };
 

@@ -36,7 +36,8 @@ TestEntry hardlink_entry(std::string path, std::string source) {
             .owner = "root",
             .group = "root",
             .content = {},
-            .link_target = std::move(source)};
+            .link_target = std::move(source),
+            .caps = std::nullopt};
 }
 
 /// A directory with the archives and a $srcdir to extract into.

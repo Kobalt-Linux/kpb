@@ -19,8 +19,9 @@ struct TestEntry {
     std::uint32_t mode;
     std::string owner;
     std::string group;
-    std::string content;     ///< Files only.
-    std::string link_target; ///< Symlink target, or hardlink source.
+    std::string content;             ///< Files only.
+    std::string link_target;         ///< Symlink target, or hardlink source.
+    std::optional<std::string> caps; ///< Files only, in the manifest; cap_from_text(3) notation.
 };
 
 TestEntry file_entry(std::string path, std::string content, std::uint32_t mode = 0644);

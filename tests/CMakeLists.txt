@@ -16,12 +16,14 @@ add_executable(kpb_unit_tests
     unit/accounts/sysusers_application_test.cpp
     unit/accounts/sysusers_parser_test.cpp
     unit/build/build_result_codec_test.cpp
+    unit/build/package_delivery_test.cpp
     unit/build/recipe_build_test.cpp
     unit/build/recipe_copy_test.cpp
     unit/build/source_preparation_test.cpp
     unit/cli/cli_output_test.cpp
     unit/cli/command_line_test.cpp
     unit/cli/display_text_test.cpp
+    unit/cli/escaped_output_test.cpp
     unit/cli/settings_loader_test.cpp
     unit/config/config_test.cpp
     unit/core/account_name_test.cpp
@@ -97,6 +99,7 @@ add_executable(kpb_integration_tests
     support/test_root.cpp
     integration/build/recipe_build_test.cpp
     integration/cli/cli_test.cpp
+    integration/process/leftover_processes_test.cpp
     integration/transaction/install_transaction_test.cpp
     integration/transaction/mark_transaction_test.cpp
     integration/transaction/remove_transaction_test.cpp

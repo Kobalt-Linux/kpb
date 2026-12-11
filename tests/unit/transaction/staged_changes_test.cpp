@@ -3,8 +3,10 @@
 
 #include <filesystem>
 #include <fstream>
+#include <string>
 
 #include <catch2/catch_test_macros.hpp>
+#include <sys/stat.h>
 
 #include "fs/root_directory.hpp"
 #include "temporary_directory.hpp"
@@ -15,6 +17,24 @@ namespace {
 
 void write(const std::filesystem::path& file, const std::string& text) {
     std::ofstream(file) << text;
+}
+
+/// Records a staged file as the stager does, with the directory that holds it.
+void stage(StagedChanges& changes, const kpb::fs::RootDirectory& root, const std::string& path) {
+    auto parent = root.open_parent(path, kpb::fs::Resolution::NoSymlinks);
+    REQUIRE(parent);
+    changes.add_staged_file(path, *parent);
+}
+
+ino_t inode_of(const std::filesystem::path& file) {
+    struct stat status{};
+    REQUIRE(::stat(file.c_str(), &status) == 0);
+    return status.st_ino;
+}
+
+bool is_setuid(const std::filesystem::path& file) {
+    return (std::filesystem::status(file).permissions() & std::filesystem::perms::set_uid) !=
+           std::filesystem::perms::none;
 }
 
 } // namespace
@@ -28,7 +48,7 @@ TEST_CASE("commit renames the staged files to their final paths (D111)", "[trans
 
     const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
     StagedChanges changes(opened);
-    changes.add_staged_file("file");
+    stage(changes, opened, "file");
     REQUIRE(changes.commit());
     CHECK_FALSE(std::filesystem::exists(temporary));
     CHECK(std::filesystem::file_size(final_path) == 3);
@@ -47,7 +67,7 @@ TEST_CASE("discarding removes staged files and created directories (D111)", "[tr
         StagedChanges changes(opened);
         changes.add_created_directory("usr");
         changes.add_created_directory("usr/bin");
-        changes.add_staged_file("usr/bin/tool");
+        stage(changes, opened, "usr/bin/tool");
         // Destroyed without commit(): discarded.
     }
     CHECK_FALSE(std::filesystem::exists(directory));
@@ -60,15 +80,16 @@ TEST_CASE("a failed rename deletes the rest of the staged files", "[transaction]
 
     const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
     StagedChanges changes(opened);
-    changes.add_staged_file("a"); // never written
-    changes.add_staged_file("b");
+    stage(changes, opened, "a"); // never written
+    stage(changes, opened, "b");
     const auto committed = changes.commit();
     REQUIRE_FALSE(committed);
     CHECK(committed.error().code() == kpb::core::ErrorCode::FileRenameFailed);
     CHECK_FALSE(std::filesystem::exists(root.path() / "b.kpb-tmp"));
 }
 
-TEST_CASE("a directory swapped for a symlink stops the rename (D110, D181)", "[transaction]") {
+TEST_CASE("a directory swapped for a symlink stops every rename (D110, D181, D200)",
+          "[transaction]") {
     const kpb::tests::TemporaryDirectory root;
     const kpb::tests::TemporaryDirectory elsewhere;
     std::filesystem::create_directories(root.path() / "etc/app");
@@ -77,12 +98,80 @@ TEST_CASE("a directory swapped for a symlink stops the rename (D110, D181)", "[t
 
     const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
     StagedChanges changes(opened);
-    changes.add_staged_file("etc/app/app.conf");
+    stage(changes, opened, "etc/app/app.conf");
     // Between staging and renaming, the directory becomes a symlink elsewhere.
     std::filesystem::remove_all(root.path() / "etc/app");
     std::filesystem::create_directory_symlink(elsewhere.path(), root.path() / "etc/app");
 
-    REQUIRE_FALSE(changes.commit());
+    const auto committed = changes.commit();
+    REQUIRE_FALSE(committed);
+    CHECK(committed.error().code() == kpb::core::ErrorCode::PathChangedDuringTransaction);
     CHECK_FALSE(std::filesystem::exists(elsewhere.path() / "app.conf"));
     CHECK(std::filesystem::exists(elsewhere.path() / "app.conf.kpb-tmp"));
+}
+
+TEST_CASE("a moved directory stops the transaction before any rename (D200)", "[transaction]") {
+    const kpb::tests::TemporaryDirectory root;
+    std::filesystem::create_directories(root.path() / "opt/app");
+    std::filesystem::create_directories(root.path() / "srv/svc/data");
+    write(root.path() / "opt/app/aaa", "v1");
+    write(root.path() / "opt/app/aaa.kpb-tmp", "v3");
+    write(root.path() / "srv/svc/data/svc.conf.kpb-tmp", "v3");
+
+    const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    StagedChanges changes(opened);
+    changes.add_created_directory("usr");
+    std::filesystem::create_directories(root.path() / "usr");
+    stage(changes, opened, "opt/app/aaa");
+    stage(changes, opened, "srv/svc/data/svc.conf");
+    // The owner of srv/svc moves the directory away and puts another in its place.
+    std::filesystem::rename(root.path() / "srv/svc/data", root.path() / "srv/svc/data.old");
+    std::filesystem::create_directory(root.path() / "srv/svc/data");
+
+    const auto committed = changes.commit();
+    REQUIRE_FALSE(committed);
+    CHECK(committed.error().code() == kpb::core::ErrorCode::PathChangedDuringTransaction);
+    CHECK(committed.error().params().front() == "srv/svc/data");
+    // Nothing was renamed, and what the transaction made is gone.
+    std::ifstream stream(root.path() / "opt/app/aaa");
+    std::string contents;
+    stream >> contents;
+    CHECK(contents == "v1");
+    CHECK_FALSE(std::filesystem::exists(root.path() / "opt/app/aaa.kpb-tmp"));
+    CHECK_FALSE(std::filesystem::exists(root.path() / "usr"));
+}
+
+TEST_CASE("setuid is applied only when the files are renamed (D200)", "[transaction]") {
+    const kpb::tests::TemporaryDirectory root;
+    const auto temporary = root.path() / "tool.kpb-tmp";
+    write(temporary, "binary");
+    std::filesystem::permissions(temporary, std::filesystem::perms(0755));
+
+    const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    StagedChanges changes(opened);
+    stage(changes, opened, "tool");
+    changes.defer_privileges("tool",
+                             {.mode = 04755, .capabilities = {}, .inode = inode_of(temporary)});
+    CHECK_FALSE(is_setuid(temporary));
+    REQUIRE(changes.commit());
+    CHECK(is_setuid(root.path() / "tool"));
+}
+
+TEST_CASE("a file left in a moved directory never gets its setuid (D200)", "[transaction]") {
+    const kpb::tests::TemporaryDirectory root;
+    std::filesystem::create_directories(root.path() / "srv/data");
+    const auto temporary = root.path() / "srv/data/tool.kpb-tmp";
+    write(temporary, "binary");
+    std::filesystem::permissions(temporary, std::filesystem::perms(0755));
+
+    const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    StagedChanges changes(opened);
+    stage(changes, opened, "srv/data/tool");
+    changes.defer_privileges("srv/data/tool",
+                             {.mode = 04755, .capabilities = {}, .inode = inode_of(temporary)});
+    std::filesystem::rename(root.path() / "srv/data", root.path() / "srv/moved");
+
+    REQUIRE_FALSE(changes.commit());
+    REQUIRE(std::filesystem::exists(root.path() / "srv/moved/tool.kpb-tmp"));
+    CHECK_FALSE(is_setuid(root.path() / "srv/moved/tool.kpb-tmp"));
 }
