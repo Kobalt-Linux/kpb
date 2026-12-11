@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -10,6 +11,7 @@
 #include <sys/types.h>
 
 #include "core/expected.hpp"
+#include "fs/file_descriptor.hpp"
 #include "fs/root_directory.hpp"
 
 namespace kpb::transaction {
@@ -47,18 +49,28 @@ public:
     /// again before the renames (D200).
     void add_staged_file(std::string final_path, const fs::ParentDirectory& parent);
 
-    /// Setuid, setgid or capabilities of a staged file, applied by commit() after
-    /// the check, so a file left behind never carries them (D200).
+    /// Setuid, setgid or capabilities of a staged file, given to it by commit()
+    /// just before its own rename, so a staged file never carries them while it
+    /// waits (D200).
     void defer_privileges(std::string final_path, DeferredPrivileges privileges);
 
     /// Second phase. First every directory that holds a staged file is checked
     /// to be the one it was in the first phase: if any changed, everything is
     /// discarded, nothing is renamed, and PathChangedDuringTransaction is
-    /// returned (D200). Then the deferred privileges are applied, and every
-    /// staged file is renamed to its final path, in order. If a rename fails, the
-    /// rest are deleted and FileRenameFailed is returned; files already renamed
-    /// stay (D111).
+    /// returned (D200).
+    ///
+    /// Then each file in turn, through one descriptor of its directory: the
+    /// directory is checked again, the file gets its deferred privileges and
+    /// is renamed, and the path is checked once more. If any of that fails, the
+    /// file loses its privileges and is deleted through that descriptor, even
+    /// if the directory was moved; the files still waiting are deleted, and
+    /// files already renamed stay (D111, D200).
     [[nodiscard]] core::Expected<void> commit();
+
+    /// Called with each final path in commit() at the narrowest moment: its
+    /// directory opened and checked, its privileges given, just before its
+    /// rename. Tests use it to change the disk then.
+    void on_each_rename(std::function<void(const std::string&)> observer);
 
     /// Deletes the staged files and the created directories, deepest first.
     void discard() noexcept;
@@ -72,9 +84,18 @@ private:
         bool operator==(const DirectoryIdentity&) const = default;
     };
 
+    /// Whether `descriptor` is the directory recorded for `directory`.
+    [[nodiscard]] bool has_recorded_identity(int descriptor, const std::string& directory) const;
+    /// Whether the path `directory` still leads to the directory recorded for it.
+    [[nodiscard]] bool path_leads_to_recorded(const std::string& directory) const;
     [[nodiscard]] core::Expected<void> check_directories() const;
-    [[nodiscard]] core::Expected<void> apply_privileges() const;
-    [[nodiscard]] core::Expected<void> rename_all();
+    [[nodiscard]] core::Expected<void> rename_one(const std::string& file);
+    /// Opens the staged file, checks it is the one written, and gives it its
+    /// privileges. Returns it open, so that they can be taken back.
+    [[nodiscard]] core::Expected<fs::FileDescriptor>
+    grant_privileges(int directory, const std::string& temporary,
+                     const DeferredPrivileges& privileges) const;
+    static void revoke_privileges(const fs::FileDescriptor& staged) noexcept;
     void delete_staged_files(std::size_t from) noexcept;
 
     const fs::RootDirectory* root_;
@@ -85,6 +106,7 @@ private:
     /// A parent that was already a different directory during the first phase.
     std::optional<std::string> changed_directory_;
     std::map<std::string, DeferredPrivileges> privileges_;
+    std::function<void(const std::string&)> before_rename_;
     bool settled_ = false;
 };
 

@@ -270,7 +270,9 @@ Opções do `kpb build`:
    depois de todos os pacotes da transação conferirem, faz os `rename()` para o nome
    final (D111). Antes do primeiro `rename()`, confere que cada diretório ainda é o mesmo
    da extração; se algum mudou, nada é renomeado e a transação falha. Setuid, setgid e
-   capabilities só são aplicados depois dessa conferência (D200). Quando um arquivo novo substitui um
+   capabilities são aplicados a cada arquivo na sua vez, pelo mesmo descritor do diretório que
+   o renomeia, e retirados se algo falhar; o upgrade parcial provocado durante os `rename()` é
+   um risco aceito na primeira versão (D200, D204). Quando um arquivo novo substitui um
    existente, ele não fica pela metade. O SHA-256 de cada arquivo é conferido contra o `.FILES` durante a extração (D52). Numa atualização, arquivos da versão antiga
    que não existem na nova são apagados.
 10. Trata os arquivos de `backup` ([spec](spec/pacote.md#arquivos-de-backup)).

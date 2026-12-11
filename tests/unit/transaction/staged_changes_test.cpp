@@ -175,3 +175,79 @@ TEST_CASE("a file left in a moved directory never gets its setuid (D200)", "[tra
     REQUIRE(std::filesystem::exists(root.path() / "srv/moved/tool.kpb-tmp"));
     CHECK_FALSE(is_setuid(root.path() / "srv/moved/tool.kpb-tmp"));
 }
+
+TEST_CASE("a directory moved during the renames keeps no privileged file (D200)", "[transaction]") {
+    const kpb::tests::TemporaryDirectory root;
+    std::filesystem::create_directories(root.path() / "opt");
+    std::filesystem::create_directories(root.path() / "srv/data");
+    write(root.path() / "opt/aaa.kpb-tmp", "v4");
+    const auto temporary = root.path() / "srv/data/tool.kpb-tmp";
+    write(temporary, "binary");
+    std::filesystem::permissions(temporary, std::filesystem::perms(0755));
+
+    const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    StagedChanges changes(opened);
+    stage(changes, opened, "opt/aaa");
+    stage(changes, opened, "srv/data/tool");
+    changes.defer_privileges("srv/data/tool",
+                             {.mode = 04755, .capabilities = {}, .inode = inode_of(temporary)});
+    // After every check passed and the file got its setuid, the owner of srv
+    // moves data away and puts a symlink in its place.
+    changes.on_each_rename([&](const std::string& file) {
+        if (file == "srv/data/tool") {
+            std::filesystem::rename(root.path() / "srv/data", root.path() / "srv/moved");
+            std::filesystem::create_directory_symlink("moved", root.path() / "srv/data");
+        }
+    });
+
+    REQUIRE_FALSE(changes.commit());
+    CHECK(std::filesystem::exists(root.path() / "opt/aaa")); // accepted: D111, D200
+    CHECK_FALSE(std::filesystem::exists(root.path() / "srv/moved/tool.kpb-tmp"));
+    CHECK_FALSE(std::filesystem::exists(root.path() / "srv/moved/tool"));
+}
+
+TEST_CASE("a directory moved right after the check is caught after the rename (D200)",
+          "[transaction]") {
+    const kpb::tests::TemporaryDirectory root;
+    std::filesystem::create_directories(root.path() / "srv/data");
+    const auto temporary = root.path() / "srv/data/tool.kpb-tmp";
+    write(temporary, "binary");
+    std::filesystem::permissions(temporary, std::filesystem::perms(0755));
+
+    const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    StagedChanges changes(opened);
+    stage(changes, opened, "srv/data/tool");
+    changes.defer_privileges("srv/data/tool",
+                             {.mode = 04755, .capabilities = {}, .inode = inode_of(temporary)});
+    // Moved, with a real directory in its place, after the per-file check: the
+    // rename lands in the moved directory, and the check after it undoes that.
+    changes.on_each_rename([&](const std::string& /*file*/) {
+        std::filesystem::rename(root.path() / "srv/data", root.path() / "srv/moved");
+        std::filesystem::create_directory(root.path() / "srv/data");
+    });
+
+    const auto committed = changes.commit();
+    REQUIRE_FALSE(committed);
+    CHECK(committed.error().code() == kpb::core::ErrorCode::PathChangedDuringTransaction);
+    CHECK_FALSE(std::filesystem::exists(root.path() / "srv/moved/tool.kpb-tmp"));
+    CHECK_FALSE(std::filesystem::exists(root.path() / "srv/data/tool"));
+}
+
+TEST_CASE("a privileged file whose rename fails is deleted (D200)", "[transaction]") {
+    const kpb::tests::TemporaryDirectory root;
+    const auto temporary = root.path() / "tool.kpb-tmp";
+    write(temporary, "binary");
+    std::filesystem::permissions(temporary, std::filesystem::perms(0755));
+    // A directory where the file goes: rename() fails with EISDIR.
+    std::filesystem::create_directories(root.path() / "tool/inside");
+
+    const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    StagedChanges changes(opened);
+    stage(changes, opened, "tool");
+    changes.defer_privileges("tool",
+                             {.mode = 04755, .capabilities = {}, .inode = inode_of(temporary)});
+    const auto committed = changes.commit();
+    REQUIRE_FALSE(committed);
+    CHECK(committed.error().code() == kpb::core::ErrorCode::FileRenameFailed);
+    CHECK_FALSE(std::filesystem::exists(temporary));
+}

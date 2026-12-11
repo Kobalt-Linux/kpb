@@ -30,6 +30,11 @@ std::unexpected<core::Error> path_changed(const std::string& directory) {
     return std::unexpected(core::Error(core::ErrorCode::PathChangedDuringTransaction, {directory}));
 }
 
+std::unexpected<core::Error> rename_failed(const std::filesystem::path& shown, int error_number) {
+    return std::unexpected(core::Error(core::ErrorCode::FileRenameFailed,
+                                       {shown.string(), std::to_string(error_number)}));
+}
+
 std::unexpected<core::Error> attributes_failed(const std::filesystem::path& shown) {
     return std::unexpected(core::Error(core::ErrorCode::FileAttributesFailed,
                                        {shown.string(), std::to_string(errno)}));
@@ -53,7 +58,8 @@ StagedChanges::StagedChanges(StagedChanges&& other) noexcept
     : root_(other.root_), created_directories_(std::move(other.created_directories_)),
       staged_files_(std::move(other.staged_files_)), directories_(std::move(other.directories_)),
       changed_directory_(std::move(other.changed_directory_)),
-      privileges_(std::move(other.privileges_)), settled_(other.settled_) {
+      privileges_(std::move(other.privileges_)), before_rename_(std::move(other.before_rename_)),
+      settled_(other.settled_) {
     other.settled_ = true;
 }
 
@@ -80,74 +86,130 @@ void StagedChanges::defer_privileges(std::string final_path, DeferredPrivileges 
     privileges_.insert_or_assign(std::move(final_path), std::move(privileges));
 }
 
+void StagedChanges::on_each_rename(std::function<void(const std::string&)> observer) {
+    before_rename_ = std::move(observer);
+}
+
 core::Expected<void> StagedChanges::commit() {
-    auto ready = check_directories().and_then([&] { return apply_privileges(); });
-    if (!ready) {
+    if (auto checked = check_directories(); !checked) {
         discard();
-        return ready;
+        return checked;
     }
-    return rename_all();
+    settled_ = true;
+    for (std::size_t index = 0; index < staged_files_.size(); ++index) {
+        if (auto renamed = rename_one(staged_files_[index]); !renamed) {
+            // The ones still waiting carry no privileges yet (D200).
+            delete_staged_files(index + 1);
+            return renamed;
+        }
+    }
+    return {};
+}
+
+bool StagedChanges::has_recorded_identity(int descriptor, const std::string& directory) const {
+    const auto recorded = directories_.find(directory);
+    struct stat status{};
+    return recorded != directories_.end() && ::fstat(descriptor, &status) == 0 &&
+           DirectoryIdentity{.device = status.st_dev, .inode = status.st_ino} == recorded->second;
+}
+
+bool StagedChanges::path_leads_to_recorded(const std::string& directory) const {
+    auto opened =
+        root_->open_below(directory, O_PATH | O_DIRECTORY | O_NOFOLLOW, fs::Resolution::NoSymlinks);
+    return opened && has_recorded_identity(opened->get(), directory);
 }
 
 core::Expected<void> StagedChanges::check_directories() const {
     if (changed_directory_) {
         return path_changed(*changed_directory_);
     }
-    for (const auto& [directory, identity] : directories_) {
-        auto opened = root_->open_below(directory, O_PATH | O_DIRECTORY | O_NOFOLLOW,
-                                        fs::Resolution::NoSymlinks);
-        struct stat status{};
-        if (!opened || ::fstat(opened->get(), &status) != 0 ||
-            DirectoryIdentity{.device = status.st_dev, .inode = status.st_ino} != identity) {
-            return path_changed(directory);
+    for (const auto& entry : directories_) {
+        if (!path_leads_to_recorded(entry.first)) {
+            return path_changed(entry.first);
         }
     }
     return {};
 }
 
-core::Expected<void> StagedChanges::apply_privileges() const {
-    for (const auto& [file, privileges] : privileges_) {
-        const std::filesystem::path shown = root_->shown(temporary_name_of(file));
-        auto parent = root_->open_parent(file, fs::Resolution::NoSymlinks);
-        if (!parent) {
-            return path_changed(directory_of(file));
+core::Expected<void> StagedChanges::rename_one(const std::string& file) {
+    const std::string directory = directory_of(file);
+    auto parent = root_->open_parent(file, fs::Resolution::NoSymlinks);
+    if (!parent) {
+        return rename_failed(root_->shown(file), parent.error().value());
+    }
+    // Everything below goes through this one descriptor: wherever the directory
+    // is moved meanwhile, the staged file is reached through it (D200).
+    const int descriptor = parent->directory.get();
+    const std::string temporary = temporary_name_of(parent->name);
+    if (!has_recorded_identity(descriptor, directory)) {
+        ::unlinkat(descriptor, temporary.c_str(), 0);
+        return path_changed(directory);
+    }
+
+    fs::FileDescriptor staged;
+    const auto privileges = privileges_.find(file);
+    if (privileges != privileges_.end()) {
+        auto granted = grant_privileges(descriptor, temporary, privileges->second);
+        if (!granted) {
+            ::unlinkat(descriptor, temporary.c_str(), 0);
+            return std::unexpected(granted.error());
         }
-        const fs::FileDescriptor staged(::openat(parent->directory.get(),
-                                                 temporary_name_of(parent->name).c_str(),
-                                                 O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
-        struct stat status{};
-        if (!staged.is_open() || ::fstat(staged.get(), &status) != 0 || !S_ISREG(status.st_mode) ||
-            status.st_ino != privileges.inode) {
-            return path_changed(file);
-        }
-        if (::fchmod(staged.get(), privileges.mode) != 0) {
-            return attributes_failed(shown);
-        }
-        if (!privileges.capabilities.empty() &&
-            ::fsetxattr(staged.get(), std::string(package::capability_xattr_name).c_str(),
-                        privileges.capabilities.data(), privileges.capabilities.size(), 0) != 0) {
-            return attributes_failed(shown);
-        }
+        staged = std::move(*granted);
+    }
+
+    if (before_rename_) {
+        before_rename_(file);
+    }
+    if (::renameat(descriptor, temporary.c_str(), descriptor, parent->name.c_str()) != 0) {
+        const int error_number = errno;
+        revoke_privileges(staged);
+        ::unlinkat(descriptor, temporary.c_str(), 0);
+        return rename_failed(root_->shown(file), error_number);
+    }
+    // Moved between the check and the rename: the file is not where the
+    // database will say, so it does not stay there.
+    if (!path_leads_to_recorded(directory)) {
+        revoke_privileges(staged);
+        ::unlinkat(descriptor, parent->name.c_str(), 0);
+        return path_changed(directory);
     }
     return {};
 }
 
-core::Expected<void> StagedChanges::rename_all() {
-    settled_ = true;
-    for (std::size_t index = 0; index < staged_files_.size(); ++index) {
-        const std::string& file = staged_files_[index];
-        auto parent = root_->open_parent(file, fs::Resolution::NoSymlinks);
-        const int descriptor = parent ? parent->directory.get() : -1;
-        if (!parent || ::renameat(descriptor, temporary_name_of(parent->name).c_str(), descriptor,
-                                  parent->name.c_str()) != 0) {
-            const int error_number = parent ? errno : parent.error().value();
-            delete_staged_files(index);
-            return std::unexpected(
-                core::Error(core::ErrorCode::FileRenameFailed,
-                            {root_->shown(file).string(), std::to_string(error_number)}));
-        }
+core::Expected<fs::FileDescriptor>
+StagedChanges::grant_privileges(int directory, const std::string& temporary,
+                                const DeferredPrivileges& privileges) const {
+    const std::filesystem::path shown = root_->shown(temporary);
+    fs::FileDescriptor staged(
+        ::openat(directory, temporary.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+    struct stat status{};
+    if (!staged.is_open() || ::fstat(staged.get(), &status) != 0 || !S_ISREG(status.st_mode) ||
+        status.st_ino != privileges.inode) {
+        return attributes_failed(shown);
     }
-    return {};
+    if (::fchmod(staged.get(), privileges.mode) != 0) {
+        return attributes_failed(shown);
+    }
+    if (!privileges.capabilities.empty() &&
+        ::fsetxattr(staged.get(), std::string(package::capability_xattr_name).c_str(),
+                    privileges.capabilities.data(), privileges.capabilities.size(), 0) != 0) {
+        const int error_number = errno;
+        revoke_privileges(staged);
+        errno = error_number;
+        return attributes_failed(shown);
+    }
+    return staged;
+}
+
+void StagedChanges::revoke_privileges(const fs::FileDescriptor& staged) noexcept {
+    if (!staged.is_open()) {
+        return;
+    }
+    struct stat status{};
+    if (::fstat(staged.get(), &status) == 0) {
+        ::fchmod(staged.get(), status.st_mode & ~static_cast<mode_t>(S_ISUID | S_ISGID));
+    }
+    ::fremovexattr(staged.get(), std::string(package::capability_xattr_name).c_str());
 }
 
 void StagedChanges::discard() noexcept {
