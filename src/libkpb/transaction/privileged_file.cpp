@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "transaction/privileged_file.hpp"
 
+#include <string_view>
+
+#include <fcntl.h>
 #include <sys/stat.h>
 
 namespace kpb::transaction {
@@ -29,6 +32,29 @@ std::vector<PrivilegedFile> privileged_files_of(std::span<const InspectedPackage
         }
     }
     return files;
+}
+
+std::vector<core::Error> check_privileged_directories(const fs::RootDirectory& root,
+                                                      std::span<const PrivilegedFile> files) {
+    constexpr mode_t written_by_others = S_IWGRP | S_IWOTH;
+    std::vector<core::Error> problems;
+    for (const PrivilegedFile& file : files) {
+        for (std::string_view parent = file.path; parent.contains('/');) {
+            parent = parent.substr(0, parent.rfind('/'));
+            auto opened = root.open_below(parent, O_PATH | O_DIRECTORY | O_NOFOLLOW,
+                                          fs::Resolution::NoSymlinks);
+            struct stat status{};
+            if (!opened || ::fstat(opened->get(), &status) != 0) {
+                continue; // missing, or a conflict that step 4 reports
+            }
+            if (status.st_uid != 0 || (status.st_mode & written_by_others) != 0) {
+                problems.emplace_back(core::ErrorCode::PackagePrivilegedFileUnsafe,
+                                      std::vector<std::string>{file.path, std::string(parent)});
+                break;
+            }
+        }
+    }
+    return problems;
 }
 
 } // namespace kpb::transaction

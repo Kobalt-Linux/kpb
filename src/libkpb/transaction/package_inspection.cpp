@@ -104,6 +104,9 @@ core::Expected<InspectedPackage> inspect_package(const std::filesystem::path& fi
         !backups) {
         return std::unexpected(backups.error());
     }
+    if (auto located = package::check_privileged_locations(opened->manifest()); !located) {
+        return std::unexpected(located.error());
+    }
 
     SysusersCollector collector;
     if (auto read = opened->read_payload(collector); !read) {

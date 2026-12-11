@@ -148,7 +148,9 @@ próprio pacote ou de uma dependência direta (em geral, um `acct-user-*` ou
 
 **Bits sensíveis só com declaração (D16):** se um setuid, setgid ou capability (xattr
 `security.capability`) aparecer no `$pkgdir` sem estar em `attrs`, o build falha. Assim,
-cada binário privilegiado da distribuição fica visível numa linha de receita.
+cada binário privilegiado da distribuição fica visível numa linha de receita. Um arquivo
+privilegiado também só pode ficar em diretórios de dono root e sem escrita para grupo ou
+outros, em todos os níveis; o build e o instalador recusam o pacote caso contrário (D205).
 
 ## Pós-processamento (feito pelo KPB depois de `package()`)
 

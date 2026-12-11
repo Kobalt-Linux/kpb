@@ -94,11 +94,13 @@ enum class ErrorCode : std::uint8_t {
     InvalidCapabilities,      ///< Not in cap_from_text(3) notation. Params: text.
 
     // package module: post-processing (docs/spec/kpbuild.md)
-    PackageForbiddenPath,                ///< Inside a forbidden directory (D88). Params: path.
-    PackageUndeclaredPrivilege,          ///< D16. Params: path, "setuid", "setgid" or "caps".
-    PackageAttributesPathMissing,        ///< An attrs path not in $pkgdir. Params: path.
-    PackageInvalidAttributes,            ///< Params: path, key.
-    PackageInvalidBackup,                ///< Missing or not a regular file (D50). Params: path.
+    PackageForbiddenPath,         ///< Inside a forbidden directory (D88). Params: path.
+    PackageUndeclaredPrivilege,   ///< D16. Params: path, "setuid", "setgid" or "caps".
+    PackageAttributesPathMissing, ///< An attrs path not in $pkgdir. Params: path.
+    PackageInvalidAttributes,     ///< Params: path, key.
+    PackageInvalidBackup,         ///< Missing or not a regular file (D50). Params: path.
+    PackagePrivilegedFileUnsafe,  ///< In a directory not only root can change (D205). Params: path,
+                                  ///< directory.
     PackageElfInArchitectureIndependent, ///< ELF in an "any" package (D50). Params: path.
     PackageInvalidSoname, ///< Not expressible as so:<soname> (D69). Params: path, soname.
 

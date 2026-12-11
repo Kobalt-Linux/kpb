@@ -78,6 +78,10 @@ core::Expected<PostProcessingResult> post_process(const PostProcessingRequest& r
         return std::unexpected(attribute_warnings.error());
     }
     append(result.warnings, std::move(*attribute_warnings));
+    // After the attributes, which set owners, modes and capabilities.
+    if (auto checked = check_privileged_locations(result.manifest); !checked) {
+        return std::unexpected(checked.error());
+    }
 
     if (request.architecture_independent) {
         const auto elf = find_first_elf(root, result.manifest);

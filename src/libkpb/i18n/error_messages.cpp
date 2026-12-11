@@ -175,6 +175,9 @@ MessageSource error_message(core::ErrorCode code) noexcept {
         return plain(marked("attrs names /{0}, which the package does not contain"));
     case PackageInvalidAttributes:
         return plain(marked("invalid {1} in the attrs of /{0}"));
+    case PackagePrivilegedFileUnsafe:
+        return plain(marked("/{0} has setuid, setgid or capabilities, but /{1} can be changed "
+                            "by someone other than root"));
     case PackageInvalidBackup:
         return plain(marked("backup names /{0}, which is not a regular file of the package"));
     case PackageElfInArchitectureIndependent:

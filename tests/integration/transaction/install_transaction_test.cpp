@@ -11,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <sys/stat.h>
 #include <sys/xattr.h>
+#include <unistd.h>
 
 #include "db/database.hpp"
 #include "db/database_paths.hpp"
@@ -570,4 +571,38 @@ TEST_CASE("capabilities reach the installed file (D200)", "[integration]") {
     root.install({root.package(package)});
     const std::string installed = (root.path() / "usr/bin/ping").string();
     CHECK(::getxattr(installed.c_str(), "security.capability", nullptr, 0) > 0);
+}
+
+TEST_CASE("a setuid file under a directory of another owner is refused (D205)", "[integration]") {
+    const TestRoot root;
+    // On disk, srv/app already belongs to a service account; the package says root.
+    std::filesystem::create_directories(root.path() / "srv/app");
+    REQUIRE(::chown((root.path() / "srv/app").c_str(), 1000, 1000) == 0);
+    TestPackage package = package_with("helper", {"srv/app/other"});
+    package.payload.push_back(file_entry("srv/app/helper", "#!/bin/sh\n", 04755));
+
+    const auto planned = InstallTransaction::plan(root.install_options({root.package(package)}));
+    REQUIRE(planned);
+    REQUIRE(planned->problems().size() == 1);
+    CHECK(planned->problems()[0].code() == ErrorCode::PackagePrivilegedFileUnsafe);
+    CHECK(planned->problems()[0].params() == std::vector<std::string>{"srv/app/helper", "srv/app"});
+}
+
+TEST_CASE("a package with a setuid file in a service directory is refused (D205)",
+          "[integration]") {
+    const TestRoot root;
+    TestPackage package;
+    package.name = "suidsvc";
+    package.payload = {kpb::tests::owned_file_entry("srv/app/helper", "x", "root", "root", 04755)};
+    for (TestEntry parent : parents_of("srv/app/helper")) {
+        if (parent.path == "srv/app") {
+            parent.owner = "daemon";
+            parent.group = "daemon";
+        }
+        package.payload.push_back(parent);
+    }
+    // Refused while the package is read, before any account is looked up.
+    const auto planned = InstallTransaction::plan(root.install_options({root.package(package)}));
+    REQUIRE_FALSE(planned);
+    CHECK(planned.error().code() == ErrorCode::PackagePrivilegedFileUnsafe);
 }

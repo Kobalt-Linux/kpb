@@ -132,6 +132,40 @@ TEST_CASE("declared attributes are applied as written", "[package]") {
     CHECK(directory.mode == 0700);
 }
 
+TEST_CASE("a privileged file must be in directories only root can change (D205)", "[package]") {
+    const BuildArea area;
+    area.write("srv/app/helper", "x", 04755);
+    PathAttributes helper = attributes_for("srv/app/helper");
+    helper.mode = 04755;
+    PathAttributes app = attributes_for("srv/app");
+    app.owner = "svc";
+    app.group = "svc";
+    const std::vector<PathAttributes> attributes = {helper, app};
+    const auto refused = run(area, attributes);
+    CHECK(error_of(refused) == ErrorCode::PackagePrivilegedFileUnsafe);
+
+    // Capabilities count as privileges, and a directory writable by its group
+    // is not only root's either.
+    const BuildArea other;
+    other.write("opt/tools/ping", "x", 0755);
+    PathAttributes ping = attributes_for("opt/tools/ping");
+    ping.caps = "cap_net_raw+ep";
+    PathAttributes tools = attributes_for("opt/tools");
+    tools.mode = 0775;
+    const std::vector<PathAttributes> group_writable = {ping, tools};
+    CHECK(error_of(run(other, group_writable)) == ErrorCode::PackagePrivilegedFileUnsafe);
+}
+
+TEST_CASE("a setgid directory of another owner is not a privileged file (D205)", "[package]") {
+    const BuildArea area;
+    std::filesystem::create_directories(area.root / "var" / "mail");
+    PathAttributes mail = attributes_for("var/mail");
+    mail.group = "mail";
+    mail.mode = 02775;
+    const std::vector<PathAttributes> attributes = {mail};
+    CHECK(run(area, attributes));
+}
+
 TEST_CASE("attrs must point at existing paths with valid values", "[package]") {
     const BuildArea area;
     area.write("usr/bin/tool", "x");

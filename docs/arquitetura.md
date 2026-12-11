@@ -240,7 +240,8 @@ Opções do `kpb build`:
    e hooks `pending` geram aviso e são marcados como `failed` (D118).
 2. Lê e valida os pacotes (manifesto, arquitetura, hashes). A arquitetura precisa ser `any`
    ou a do `uname -m` (D104). Caminhos proibidos (D16) e `backup` que não seja arquivo
-   comum (D50) recusam o pacote, como no build (D186). Esta leitura percorre o pacote inteiro e guarda os
+   comum (D50) recusam o pacote, como no build (D186), e também um arquivo com setuid, setgid ou
+   capabilities num diretório que não seja só de root (D205). Esta leitura percorre o pacote inteiro e guarda os
    `usr/lib/sysusers.d/*.conf` para os passos 5 e 7 (D105). Um nome de pacote repetido
    na transação é erro (D106).
 3. Verifica dependências e quebras (D36): as dependências dos pacotes novos precisam

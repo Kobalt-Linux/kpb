@@ -83,6 +83,10 @@ msgid "/{0} has a soname that cannot be a so: name: {1}"
 msgstr "/{0} tem um soname que não pode virar nome so: {1}"
 
 #, c++-format
+msgid "/{0} has setuid, setgid or capabilities, but /{1} can be changed by someone other than root"
+msgstr "/{0} tem setuid, setgid ou capabilities, mas /{1} pode ser alterado por alguém além do root"
+
+#, c++-format
 msgid "/{0} has {1}, which the recipe does not declare in attrs"
 msgstr "/{0} tem {1}, que a receita não declara em attrs"
 
