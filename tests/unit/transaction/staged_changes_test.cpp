@@ -251,3 +251,26 @@ TEST_CASE("a privileged file whose rename fails is deleted (D200)", "[transactio
     CHECK(committed.error().code() == kpb::core::ErrorCode::FileRenameFailed);
     CHECK_FALSE(std::filesystem::exists(temporary));
 }
+
+TEST_CASE("no privilege is granted under a directory others can change (D206)", "[transaction]") {
+    const kpb::tests::TemporaryDirectory root;
+    std::filesystem::create_directories(root.path() / "srv/app");
+    const auto temporary = root.path() / "srv/app/helper.kpb-tmp";
+    write(temporary, "binary");
+    std::filesystem::permissions(temporary, std::filesystem::perms(0755));
+
+    const auto opened = kpb::fs::RootDirectory::open(root.path()).value();
+    StagedChanges changes(opened);
+    stage(changes, opened, "srv/app/helper");
+    changes.defer_privileges("srv/app/helper",
+                             {.mode = 04755, .capabilities = {}, .inode = inode_of(temporary)});
+    // After the plan, a level above the file became writable by its group.
+    std::filesystem::permissions(root.path() / "srv", std::filesystem::perms(0775));
+
+    const auto committed = changes.commit();
+    REQUIRE_FALSE(committed);
+    CHECK(committed.error().code() == kpb::core::ErrorCode::PackagePrivilegedFileUnsafe);
+    CHECK(committed.error().params() == std::vector<std::string>{"srv/app/helper", "srv"});
+    CHECK_FALSE(std::filesystem::exists(temporary));
+    CHECK_FALSE(std::filesystem::exists(root.path() / "srv/app/helper"));
+}

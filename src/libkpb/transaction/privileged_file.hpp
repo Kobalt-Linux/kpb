@@ -26,12 +26,15 @@ struct PrivilegedFile {
 [[nodiscard]] std::vector<PrivilegedFile>
 privileged_files_of(std::span<const InspectedPackage> packages);
 
-/// The directories that already exist on the way to each privileged file,
-/// below the root, must be ones only root can change; an existing directory
-/// keeps its owner and mode (D110), so the disk decides. Each that is not is a
-/// PackagePrivilegedFileUnsafe problem (D205). Directories still to be created
-/// were checked in the manifest.
+/// Every directory on the way to each privileged file, below the root, must be
+/// one only root can change (D205). One that exists keeps its owner and mode
+/// (D110), so the disk decides. One still to be created gets them from
+/// whichever package of the transaction creates it first, so every package
+/// that declares it must declare it so (D206). Each file that fails is a
+/// PackagePrivilegedFileUnsafe problem.
 [[nodiscard]] std::vector<core::Error>
-check_privileged_directories(const fs::RootDirectory& root, std::span<const PrivilegedFile> files);
+check_privileged_directories(const fs::RootDirectory& root,
+                             std::span<const InspectedPackage> packages,
+                             std::span<const PrivilegedFile> files);
 
 } // namespace kpb::transaction

@@ -1,1 +1,4 @@
 /build/
+
+# Verification reports stay out of the repository.
+RELATORIO-*.md

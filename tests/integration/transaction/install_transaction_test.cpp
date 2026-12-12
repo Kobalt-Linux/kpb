@@ -606,3 +606,46 @@ TEST_CASE("a package with a setuid file in a service directory is refused (D205)
     REQUIRE_FALSE(planned);
     CHECK(planned.error().code() == ErrorCode::PackagePrivilegedFileUnsafe);
 }
+
+namespace {
+
+/// A package that declares srv/app as a directory of the daemon account.
+TestPackage service_directory_package() {
+    TestPackage package;
+    package.name = "svcdir";
+    for (TestEntry parent : parents_of("srv/app/data")) {
+        if (parent.path == "srv/app") {
+            parent.owner = "daemon";
+            parent.group = "daemon";
+        }
+        package.payload.push_back(parent);
+    }
+    package.payload.push_back(file_entry("srv/app/data", "x"));
+    return package;
+}
+
+bool has_problem(const InstallTransaction& transaction, ErrorCode code) {
+    return std::ranges::any_of(transaction.problems(),
+                               [&](const kpb::core::Error& error) { return error.code() == code; });
+}
+
+} // namespace
+
+TEST_CASE("a setuid file under a directory another package of the transaction gives away is "
+          "refused in any order (D206)",
+          "[integration]") {
+    const TestRoot root;
+    TestPackage helper = package_with("helper", {"srv/app/other"});
+    helper.payload.push_back(
+        kpb::tests::owned_file_entry("srv/app/helper", "x", "root", "root", 04755));
+    const auto helper_file = root.package(helper);
+    const auto service_file = root.package(service_directory_package());
+
+    for (const auto& order :
+         {std::vector{service_file, helper_file}, std::vector{helper_file, service_file}}) {
+        const auto planned = InstallTransaction::plan(root.install_options(order));
+        REQUIRE(planned);
+        CHECK(has_problem(*planned, ErrorCode::PackagePrivilegedFileUnsafe));
+    }
+    CHECK_FALSE(std::filesystem::exists(root.path() / "srv/app"));
+}

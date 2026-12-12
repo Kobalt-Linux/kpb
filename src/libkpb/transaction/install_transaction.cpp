@@ -266,7 +266,7 @@ core::Expected<void> InstallTransaction::check_files_and_owners() {
         return std::unexpected(file_problems.error());
     }
     add_problems(std::move(*file_problems));
-    add_problems(check_privileged_directories(session_.root(), privileged_files()));
+    add_problems(check_privileged_directories(session_.root(), packages_, privileged_files()));
 
     auto declared = read_declared_accounts(packages_);
     auto account_files = accounts::AccountFiles::load(session_.root());

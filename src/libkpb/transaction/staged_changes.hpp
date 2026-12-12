@@ -90,6 +90,10 @@ private:
     [[nodiscard]] bool path_leads_to_recorded(const std::string& directory) const;
     [[nodiscard]] core::Expected<void> check_directories() const;
     [[nodiscard]] core::Expected<void> rename_one(const std::string& file);
+    /// Whether every directory from `directory` (the descriptor of the one that
+    /// holds `file`) up to the root can be changed only by root (D206).
+    [[nodiscard]] core::Expected<void> root_only_chain(int directory,
+                                                       const std::string& file) const;
     /// Opens the staged file, checks it is the one written, and gives it its
     /// privileges. Returns it open, so that they can be taken back.
     [[nodiscard]] core::Expected<fs::FileDescriptor>

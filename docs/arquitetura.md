@@ -241,7 +241,9 @@ Opções do `kpb build`:
 2. Lê e valida os pacotes (manifesto, arquitetura, hashes). A arquitetura precisa ser `any`
    ou a do `uname -m` (D104). Caminhos proibidos (D16) e `backup` que não seja arquivo
    comum (D50) recusam o pacote, como no build (D186), e também um arquivo com setuid, setgid ou
-   capabilities num diretório que não seja só de root (D205). Esta leitura percorre o pacote inteiro e guarda os
+   capabilities num diretório que não seja só de root (D205). No plano, os diretórios acima de
+   um arquivo privilegiado são conferidos no disco e, se ainda não existem, em todos os pacotes
+   da transação (D206). Esta leitura percorre o pacote inteiro e guarda os
    `usr/lib/sysusers.d/*.conf` para os passos 5 e 7 (D105). Um nome de pacote repetido
    na transação é erro (D106).
 3. Verifica dependências e quebras (D36): as dependências dos pacotes novos precisam
@@ -272,7 +274,8 @@ Opções do `kpb build`:
    final (D111). Antes do primeiro `rename()`, confere que cada diretório ainda é o mesmo
    da extração; se algum mudou, nada é renomeado e a transação falha. Setuid, setgid e
    capabilities são aplicados a cada arquivo na sua vez, pelo mesmo descritor do diretório que
-   o renomeia, e retirados se algo falhar; o upgrade parcial provocado durante os `rename()` é
+   o renomeia, só se todos os diretórios até a raiz forem só de root (D206), e retirados se
+   algo falhar; o upgrade parcial provocado durante os `rename()` é
    um risco aceito na primeira versão (D200, D204). Quando um arquivo novo substitui um
    existente, ele não fica pela metade. O SHA-256 de cada arquivo é conferido contra o `.FILES` durante a extração (D52). Numa atualização, arquivos da versão antiga
    que não existem na nova são apagados.

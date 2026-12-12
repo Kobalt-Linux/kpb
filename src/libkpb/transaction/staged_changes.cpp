@@ -4,6 +4,7 @@
 #include <cerrno>
 #include <ranges>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <fcntl.h>
@@ -38,6 +39,45 @@ std::unexpected<core::Error> rename_failed(const std::filesystem::path& shown, i
 std::unexpected<core::Error> attributes_failed(const std::filesystem::path& shown) {
     return std::unexpected(core::Error(core::ErrorCode::FileAttributesFailed,
                                        {shown.string(), std::to_string(errno)}));
+}
+
+std::unexpected<core::Error> unsafe_location(const std::string& file, std::string_view level) {
+    return std::unexpected(
+        core::Error(core::ErrorCode::PackagePrivilegedFileUnsafe, {file, std::string(level)}));
+}
+
+bool is_same_file(const struct stat& one, const struct stat& other) noexcept {
+    return one.st_dev == other.st_dev && one.st_ino == other.st_ino;
+}
+
+/// Climbs from `descriptor`, the directory `directory` below the root, through
+/// ".." up to the root: each level must belong to whoever runs the KPB (root in
+/// a real installation, who can never grant more than it has) and not be
+/// writable by group or others, and the climb must end at the root (D206).
+core::Expected<void> check_root_only_chain(int descriptor, std::string_view directory,
+                                           const struct stat& root, const std::string& file) {
+    constexpr mode_t written_by_others = S_IWGRP | S_IWOTH;
+    const uid_t trusted = ::geteuid();
+    fs::FileDescriptor current(::fcntl(descriptor, F_DUPFD_CLOEXEC, 0));
+    for (std::string_view level = directory;;) {
+        struct stat status{};
+        if (!current.is_open() || ::fstat(current.get(), &status) != 0) {
+            return unsafe_location(file, level);
+        }
+        if (level.empty()) {
+            if (!is_same_file(status, root)) {
+                return path_changed(std::string(directory));
+            }
+            return {};
+        }
+        if (status.st_uid != trusted || (status.st_mode & written_by_others) != 0) {
+            return unsafe_location(file, level);
+        }
+        current =
+            fs::FileDescriptor(::openat(current.get(), "..", O_PATH | O_DIRECTORY | O_CLOEXEC));
+        const auto slash = level.rfind('/');
+        level = slash == std::string_view::npos ? std::string_view() : level.substr(0, slash);
+    }
 }
 
 } // namespace
@@ -149,7 +189,9 @@ core::Expected<void> StagedChanges::rename_one(const std::string& file) {
     fs::FileDescriptor staged;
     const auto privileges = privileges_.find(file);
     if (privileges != privileges_.end()) {
-        auto granted = grant_privileges(descriptor, temporary, privileges->second);
+        auto granted = root_only_chain(descriptor, file).and_then([&] {
+            return grant_privileges(descriptor, temporary, privileges->second);
+        });
         if (!granted) {
             ::unlinkat(descriptor, temporary.c_str(), 0);
             return std::unexpected(granted.error());
@@ -174,6 +216,15 @@ core::Expected<void> StagedChanges::rename_one(const std::string& file) {
         return path_changed(directory);
     }
     return {};
+}
+
+core::Expected<void> StagedChanges::root_only_chain(int directory, const std::string& file) const {
+    auto root = root_->open_below("", O_PATH | O_DIRECTORY, fs::Resolution::NoSymlinks);
+    struct stat root_status{};
+    if (!root || ::fstat(root->get(), &root_status) != 0) {
+        return unsafe_location(file, "");
+    }
+    return check_root_only_chain(directory, directory_of(file), root_status, file);
 }
 
 core::Expected<fs::FileDescriptor>
